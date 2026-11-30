@@ -8,7 +8,7 @@ import { homePath } from '../auth/access'
 import { useAuth } from '../auth/context'
 import { OTP_CODE, applyStage, operatorErrorMessage } from '../auth/operator'
 import { ErrorState, PageLoader } from '../components/states'
-import { notifySuccess } from '../components/notify'
+import { notifyError, notifySuccess } from '../components/notify'
 
 /** V-14 운영자 초기 설정. ID와 비밀번호를 바꾸고 OTP를 등록한다. 기준: docs/feature-spec.md R-2, docs/api-spec.md 4장 */
 export function OperatorSetupPage() {
@@ -63,6 +63,17 @@ export function OperatorSetupPage() {
   )
 }
 
+/** 설정 단계 세션이 끝났으면 안내하고 V-13으로 보낸다. 처리했으면 true. */
+function useSessionExpired() {
+  const navigate = useNavigate()
+  return (error: unknown) => {
+    if (!(error instanceof ApiError) || error.code !== 'unauthorized') return false
+    notifyError(operatorErrorMessage(error))
+    navigate('/admin/login', { replace: true })
+    return true
+  }
+}
+
 function PasswordStep({ onDone }: { onDone: (stage: OperatorStage) => void }) {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newUsername, setNewUsername] = useState('')
@@ -71,6 +82,7 @@ function PasswordStep({ onDone }: { onDone: (stage: OperatorStage) => void }) {
   const [errors, setErrors] = useState<{ username?: string; password?: string; confirm?: string }>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const sessionExpired = useSessionExpired()
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -92,6 +104,7 @@ function PasswordStep({ onDone }: { onDone: (stage: OperatorStage) => void }) {
       })
       onDone(applyStage(response))
     } catch (error) {
+      if (sessionExpired(error)) return
       setSaving(false)
       setFormError(operatorErrorMessage(error))
     }
@@ -163,6 +176,7 @@ function PasswordStep({ onDone }: { onDone: (stage: OperatorStage) => void }) {
 function OtpStep() {
   const { reload } = useAuth()
   const navigate = useNavigate()
+  const sessionExpired = useSessionExpired()
   const [setup, setSetup] = useState<OtpSetup | null>(null)
   const [loadError, setLoadError] = useState<unknown>(null)
   const [code, setCode] = useState('')
@@ -196,6 +210,7 @@ function OtpStep() {
     try {
       applyStage(await api.post<OperatorStageResponse>('/auth/admin/otp/setup', { code: code.trim() }))
     } catch (error) {
+      if (sessionExpired(error)) return
       setSaving(false)
       setCode('')
       setFormError(operatorErrorMessage(error))

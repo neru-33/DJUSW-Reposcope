@@ -1,4 +1,5 @@
 import { MantineProvider } from '@mantine/core'
+import { Notifications, notifications } from '@mantine/notifications'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
@@ -31,6 +32,8 @@ function operatorApi(start: {
   setup?: OperatorStage | null
   afterPassword?: OperatorStage
   signedIn?: Me
+  /** true면 단계 조회 뒤 설정 단계 세션이 만료되어 쓰기 요청이 401을 받는다. */
+  expired?: boolean
 }) {
   let stage: OperatorStage | null = start.setup ?? null
   // 운영자 로그인 요청은 이전 로그인을 끝낸다.
@@ -57,6 +60,10 @@ function operatorApi(start: {
     if (path === '/auth/admin/state') {
       return stage && stage !== 'ACTIVE' ? json({ stage, csrf_token: 'pending-token' }) : json({ error: 'unauthorized' }, 401)
     }
+    if (start.expired && init?.method === 'POST' && (path === '/auth/admin/password' || path === '/auth/admin/otp/setup')) {
+      stage = null
+      return json({ error: 'unauthorized' }, 401)
+    }
     if (path === '/auth/admin/password') {
       stage = start.afterPassword ?? 'OTP_SETUP'
       return json({ stage, csrf_token: 'pending-token' })
@@ -78,6 +85,7 @@ function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <MantineProvider theme={theme}>
+      <Notifications />
       <RouterProvider router={router} />
     </MantineProvider>,
   )
@@ -101,6 +109,7 @@ beforeEach(() => {
 
 afterEach(() => {
   fetchMock.mockReset()
+  notifications.clean()
   vi.unstubAllGlobals()
 })
 
@@ -221,5 +230,30 @@ describe('V-14 운영자 초기 설정', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/login'))
     expect(await screen.findByRole('textbox', { name: /OTP/ })).toBeTruthy()
+  })
+
+  it('비밀번호 변경 중 세션이 만료되었으면 안내하고 V-13으로 보낸다', async () => {
+    operatorApi({ setup: 'PASSWORD_CHANGE', expired: true })
+    const router = renderAt('/admin/setup')
+
+    await userEvent.type(await screen.findByLabelText(/임시 비밀번호/), 'temp')
+    await userEvent.type(screen.getByRole('textbox', { name: /새 ID/ }), 'admin01')
+    await userEvent.type(screen.getByLabelText(/^새 비밀번호( \*)?$/), 'new-password')
+    await userEvent.type(screen.getByLabelText(/새 비밀번호 확인/), 'new-password')
+    await userEvent.click(screen.getByRole('button', { name: 'ID와 비밀번호 변경' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/login'))
+    expect(await screen.findByText('로그인한 지 오래되었습니다. 처음부터 다시 로그인하세요.')).toBeTruthy()
+  })
+
+  it('OTP 등록 중 세션이 만료되었으면 안내하고 V-13으로 보낸다', async () => {
+    operatorApi({ setup: 'OTP_SETUP', expired: true })
+    const router = renderAt('/admin/setup')
+
+    await userEvent.type(await screen.findByRole('textbox', { name: /OTP/ }), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'OTP 등록' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/login'))
+    expect(await screen.findByText('로그인한 지 오래되었습니다. 처음부터 다시 로그인하세요.')).toBeTruthy()
   })
 })
