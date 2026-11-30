@@ -1,7 +1,6 @@
 import { Group, Pagination, Radio, Stack, Text, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { projectsApi, type ProjectStatus, type PublicSort } from '../api/projects'
 import { useApiData } from '../api/useApiData'
 import { DataState } from '../components/DataState'
@@ -19,7 +18,6 @@ const PAGE_SIZE = 50
 
 /** V-19 둘러보기. 기준: docs/screen-flow.md 5장 프로젝트 목록, docs/ui-guide.md 6장 목록(줄 목록과 왼쪽 필터) */
 export function ExplorePage() {
-  const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [query] = useDebouncedValue(q.trim(), 300)
   const [status, setStatus] = useState<ProjectStatus | 'ALL'>('ALL')
@@ -93,7 +91,7 @@ export function ExplorePage() {
                 <>
                   <ul className="explore-list">
                     {result.items.map((p) => (
-                      <ProjectRow key={p.id} project={p} onOpen={() => navigate(`/projects/${p.id}`)} />
+                      <ProjectRow key={p.id} project={p} to={`/projects/${p.id}`} />
                     ))}
                   </ul>
                   <Group justify="space-between" mt={16}>

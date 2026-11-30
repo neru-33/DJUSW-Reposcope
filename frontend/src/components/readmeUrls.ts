@@ -13,7 +13,16 @@ export function resolveRepoPath(readmePath: string, target: string): string {
   const folder = readmePath.includes('/') ? readmePath.slice(0, readmePath.lastIndexOf('/') + 1) : ''
   const base = new URL(`https://repo.invalid/${folder}`)
   const url = new URL(target, base)
-  return decodeURIComponent(url.pathname.slice(1)) + url.search + url.hash
+  return safeDecode(url.pathname.slice(1)) + url.search + url.hash
+}
+
+/** `%`가 잘못 쓰인 경로는 그대로 둔다. */
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
 }
 
 function encodePath(path: string): string {

@@ -56,7 +56,7 @@ function ReadmePanel({ project, access }: { project: ProjectDetail; access: Proj
     try {
       return await projectsApi.readme(id, signal)
     } catch (error) {
-      // README 조회 API(T-40)가 없는 서버는 404를 준다. README가 없는 것과 같게 표시한다.
+      // README 조회가 404를 주면 README가 없는 것과 같게 표시한다.
       if (error instanceof ApiError && error.status === 404) return { available: false as const, reason: 'NOT_FOUND' as const }
       throw error
     }

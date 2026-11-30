@@ -428,12 +428,12 @@
   text-align: left;
 }
 
-button.project-card {
-  cursor: pointer;
+a.project-card {
+  text-decoration: none;
   transition: border-color 120ms ease;
 }
 
-button.project-card:hover {
+a.project-card:hover {
   border-color: #2157b0;
 }
 
@@ -544,7 +544,8 @@ button.project-card:hover {
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  text-decoration: none;
+  box-sizing: border-box;
 }
 
 .explore-row:hover {

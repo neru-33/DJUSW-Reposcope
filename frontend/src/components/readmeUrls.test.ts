@@ -10,6 +10,7 @@ describe('README 주소 바꾸기 (기능 명세 R-3)', () => {
     expect(resolveRepoPath('docs/README.md', '../LICENSE')).toBe('LICENSE')
     expect(resolveRepoPath('docs/README.md', '/src/main.ts')).toBe('src/main.ts')
     expect(resolveRepoPath('README.md', 'guide.md#설치')).toBe('guide.md#%EC%84%A4%EC%B9%98')
+    expect(resolveRepoPath('README.md', '100%.md')).toBe('100%.md')
   })
 
   it('공개 저장소의 상대 경로 이미지는 원본 파일 주소로, 절대 주소 이미지는 그대로 둔다', () => {

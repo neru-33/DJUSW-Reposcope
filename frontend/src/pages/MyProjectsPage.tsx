@@ -1,6 +1,6 @@
 import { Button, Group, SegmentedControl } from '@mantine/core'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { projectsApi, type ProjectSummary } from '../api/projects'
 import { useApiData } from '../api/useApiData'
 import { DataState } from '../components/DataState'
@@ -22,8 +22,9 @@ const emptyMessages: Record<Section, string> = {
 }
 
 function MyProjects({ items }: { items: ProjectSummary[] }) {
-  const navigate = useNavigate()
-  const [section, setSection] = useState<Section>('active')
+  const [section, setSection] = useState<Section>(
+    () => (['active', 'done', 'archived'] as const).find((s) => items.some((p) => sectionOf(p) === s)) ?? 'active',
+  )
 
   if (items.length === 0) {
     return (
@@ -61,7 +62,7 @@ function MyProjects({ items }: { items: ProjectSummary[] }) {
       ) : (
         <div className="project-grid">
           {shown.map((p) => (
-            <ProjectCard key={p.id} project={p} onOpen={() => navigate(`/projects/${p.id}`)} />
+            <ProjectCard key={p.id} project={p} to={`/projects/${p.id}`} />
           ))}
         </div>
       )}

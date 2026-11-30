@@ -118,7 +118,8 @@ describe('V-3 내 프로젝트', () => {
     )
     renderAt('/projects')
 
-    const card = (await screen.findByText('진행 프로젝트')).closest('button')!
+    const card = (await screen.findByText('진행 프로젝트')).closest('a')!
+    expect(card.getAttribute('href')).toBe('/projects/1')
     expect(within(card).getByText('이클립스')).toBeTruthy()
     expect(within(card).getByText('캡스톤 프로젝트 운영 서비스')).toBeTruthy()
     expect(within(card).getByText('팀장')).toBeTruthy()
@@ -150,7 +151,8 @@ describe('V-19 둘러보기', () => {
     )
     renderAt('/explore')
 
-    const row = (await screen.findByRole('list')).querySelector('button')!
+    const row = (await screen.findByRole('list')).querySelector('a')!
+    expect(row.getAttribute('href')).toBe('/projects/12')
     expect(within(row).getByText('이클립스, 팀장 홍길동, 팀원 4명')).toBeTruthy()
     expect(within(row).getByText('내 프로젝트')).toBeTruthy()
     expect(within(row).getByText('개발')).toBeTruthy()

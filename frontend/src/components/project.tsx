@@ -1,5 +1,6 @@
 import { Avatar, Badge, Group, Text, Title } from '@mantine/core'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import type { ProjectStatus, ProjectSummary } from '../api/projects'
 import { formatLastActivity, phaseOf, phases, roleLabel } from './projectFormat'
 
@@ -89,7 +90,7 @@ export function ActivityStrip({ weekly }: { weekly: number[] }) {
 }
 
 /** V-3 카드. 기준: docs/screen-flow.md 5장 프로젝트 목록 */
-export function ProjectCard({ project, onOpen }: { project: ProjectSummary; onOpen?: () => void }) {
+export function ProjectCard({ project, to }: { project: ProjectSummary; to?: string }) {
   const body = (
     <>
       <div className="card-top phase-row">
@@ -117,16 +118,16 @@ export function ProjectCard({ project, onOpen }: { project: ProjectSummary; onOp
       </div>
     </>
   )
-  if (!onOpen) return <div className="project-card">{body}</div>
+  if (!to) return <div className="project-card">{body}</div>
   return (
-    <button type="button" className="project-card" onClick={onOpen}>
+    <Link className="project-card" to={to}>
       {body}
-    </button>
+    </Link>
   )
 }
 
 /** V-19 줄 목록의 한 줄 */
-export function ProjectRow({ project, onOpen }: { project: ProjectSummary; onOpen: () => void }) {
+export function ProjectRow({ project, to }: { project: ProjectSummary; to: string }) {
   const meta = [
     project.team_name,
     project.leader_name ? `팀장 ${project.leader_name}` : null,
@@ -134,7 +135,7 @@ export function ProjectRow({ project, onOpen }: { project: ProjectSummary; onOpe
   ].filter(Boolean)
   return (
     <li>
-      <button type="button" className="explore-row" onClick={onOpen}>
+      <Link className="explore-row" to={to}>
         <div className="row-main">
           <div className="row-title">
             <span className="name">{project.name}</span>
@@ -154,7 +155,7 @@ export function ProjectRow({ project, onOpen }: { project: ProjectSummary; onOpe
           <span>마지막 활동</span>
           <strong>{formatLastActivity(project.last_activity_at)}</strong>
         </div>
-      </button>
+      </Link>
     </li>
   )
 }
