@@ -267,6 +267,9 @@ describe('V-6 프로젝트 개요', () => {
     expect(screen.queryByText('최근 결과물')).toBeNull()
     expect(screen.getAllByRole('link', { name: '둘러보기' }).some((a) => !a.closest('nav'))).toBe(true)
     expect(calls.some((c) => c.path.endsWith('/deliverables'))).toBe(false)
+    const nav = screen.getByRole('navigation', { name: '주 메뉴' })
+    await waitFor(() => expect(within(nav).getByRole('link', { name: '둘러보기' }).className).toBe('active'))
+    expect(within(nav).getByRole('link', { name: '내 프로젝트' }).className).toBe('')
   })
 })
 

@@ -1,5 +1,5 @@
 import { Alert, Anchor, Badge, Group, Tabs, Text, Title } from '@mantine/core'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { projectsApi, type ProjectDetail } from '../api/projects'
 import type { Me } from '../api/types'
@@ -7,6 +7,7 @@ import { useApiData } from '../api/useApiData'
 import { useAuth } from '../auth/context'
 import { DataState } from '../components/DataState'
 import { PhaseTrack, StatusBadge } from '../components/project'
+import { useSetActiveMenu } from '../layout/menuContext'
 import { projectAccess, type ProjectAccess } from './projectAccess'
 
 export type ProjectTab = 'overview' | 'activity' | 'members' | 'deliverables' | 'repos' | 'settings'
@@ -51,6 +52,13 @@ export function ProjectLayout({
   const { state } = useAuth()
   const navigate = useNavigate()
   const detail = useApiData((signal) => projectsApi.detail(id, signal), `project:${id}`)
+  const setActiveMenu = useSetActiveMenu()
+  // 다른 팀 학생이 공개 프로젝트를 보면 상단 메뉴는 둘러보기를 선택한 것으로 표시한다.
+  const fromExplore = detail.status === 'ready' && state.me?.user.role === 'STUDENT' && detail.data.my_role === null
+  useEffect(() => {
+    setActiveMenu(fromExplore ? '/explore' : null)
+    return () => setActiveMenu(null)
+  }, [fromExplore, setActiveMenu])
 
   return (
     <DataState data={detail} onRetry={detail.reload}>

@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router'
 import { homePath, roleLabels, safeNext } from '../auth/access'
 import { useAuth } from '../auth/context'
 import { menusFor } from '../auth/menus'
 import { githubLoginUrl } from '../auth/login'
+import { ActiveMenuContext } from './menuContext'
 
 /** 상단바와 본문 틀. 기준: docs/ui-guide.md 5장, docs/screen-flow.md 3장 */
 export function AppLayout() {
@@ -16,6 +18,7 @@ export function AppLayout() {
   const onStartPage = location.pathname === '/'
   // 로그인 화면으로 보내질 때 붙은 돌아갈 주소가 있으면 로그인 뒤 그곳으로 간다.
   const loginNext = safeNext(searchParams.get('next')) ?? '/explore'
+  const [activeMenu, setActiveMenu] = useState<string | null>(null)
 
   return (
     <div className="app">
@@ -27,7 +30,12 @@ export function AppLayout() {
 
           <nav className="navigation" aria-label="주 메뉴">
             {menus.map((menu) => (
-              <NavLink key={menu.path} to={menu.path}>
+              <NavLink
+                key={menu.path}
+                to={menu.path}
+                className={({ isActive }) => ((activeMenu ? menu.path === activeMenu : isActive) ? 'active' : '')}
+                aria-current={activeMenu === menu.path ? 'page' : undefined}
+              >
                 {menu.label}
               </NavLink>
             ))}
@@ -54,7 +62,9 @@ export function AppLayout() {
       </header>
 
       <main className="main-content">
-        <Outlet />
+        <ActiveMenuContext.Provider value={setActiveMenu}>
+          <Outlet />
+        </ActiveMenuContext.Provider>
       </main>
     </div>
   )

@@ -1,4 +1,4 @@
-import { Button, Group, Modal, Skeleton, Stack, Text, Title } from '@mantine/core'
+import { Button, Group, Modal, Skeleton, Stack, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { errorMessage } from './errorMessage'
 
@@ -60,7 +60,8 @@ export function ConfirmDialog({ opened, title, children, confirmLabel, loading, 
     <Modal
       opened={opened}
       onClose={onClose}
-      title={<Title order={3}>{title}</Title>}
+      title={title}
+      styles={{ title: { fontSize: 16, fontWeight: 700 } }}
       centered
       radius="lg"
       shadow="md"
