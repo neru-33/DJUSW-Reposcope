@@ -1,0 +1,321 @@
+import { MantineProvider } from '@mantine/core'
+import { DatesProvider } from '@mantine/dates'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { RouterProvider, createMemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ProjectDetail, ProjectSummary } from '../api/projects'
+import type { Me } from '../api/types'
+import { routes } from '../router'
+import { theme } from '../theme'
+
+const fetchMock = vi.fn<typeof fetch>()
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+const student: Me = {
+  user: { id: 7, github_id: 1234567, login: 'student-a', role: 'STUDENT', name: '홍길동' },
+  auth: 'github',
+  csrf_token: 'token',
+  consent_required: false,
+  profile_required: false,
+}
+
+function summary(overrides: Partial<ProjectSummary>): ProjectSummary {
+  return {
+    id: 12,
+    name: 'RepoScope',
+    team_name: '이클립스',
+    description: '캡스톤 프로젝트 운영 서비스',
+    status: 'DEVELOPMENT',
+    visibility: 'STUDENTS',
+    my_role: 'LEADER',
+    leader_name: '홍길동',
+    member_count: 4,
+    last_activity_at: null,
+    weekly_activity: [],
+    archived: false,
+    ...overrides,
+  }
+}
+
+function detail(overrides: Partial<ProjectDetail> = {}): ProjectDetail {
+  return {
+    id: 12,
+    name: 'RepoScope',
+    team_name: '이클립스',
+    description: '캡스톤 프로젝트 운영 서비스',
+    starts_on: '2026-10-12',
+    ends_on: '2026-11-30',
+    status: 'DEVELOPMENT',
+    visibility: 'TEAM',
+    my_role: 'LEADER',
+    archived: false,
+    can_edit: true,
+    created_at: '2026-10-20T01:00:00Z',
+    members: [{ user_id: 7, name: '홍길동', login: 'student-a', github_id: 1234567, role: 'LEADER' }],
+    repos: [
+      { repo_id: 1, full_name: 'team/web', is_private: false, is_primary: true },
+      { repo_id: 2, full_name: 'team/api', is_private: true, is_primary: false },
+    ],
+    ...overrides,
+  }
+}
+
+type Handler = (path: string, init: RequestInit | undefined, url: URL) => Response | undefined
+
+/** `/api/me`는 학생으로 답하고, 나머지는 handler가 답한다. 요청은 `calls`에 남긴다. */
+function mockApi(handler: Handler) {
+  const calls: { method: string; path: string; body: unknown; url: URL }[] = []
+  fetchMock.mockImplementation(async (input, init) => {
+    const url = new URL(String(input), 'http://localhost')
+    const method = init?.method ?? 'GET'
+    calls.push({ method, path: url.pathname, body: init?.body ? JSON.parse(String(init.body)) : undefined, url })
+    if (url.pathname === '/api/me') return json(student)
+    return handler(url.pathname, init, url) ?? json({ error: 'not_found', message: '없음' }, 404)
+  })
+  return calls
+}
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(
+    <MantineProvider theme={theme}>
+      <DatesProvider settings={{ locale: 'ko', firstDayOfWeek: 1 }}>
+        <RouterProvider router={router} />
+      </DatesProvider>
+    </MantineProvider>,
+  )
+  return router
+}
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  fetchMock.mockReset()
+  vi.unstubAllGlobals()
+})
+
+describe('V-3 내 프로젝트', () => {
+  it('카드에 표시 항목을 보이고, 진행 중·완료·보관을 나눈다', async () => {
+    mockApi((path) =>
+      path === '/api/projects'
+        ? json({
+            items: [
+              summary({ id: 1, name: '진행 프로젝트', member_count: 3 }),
+              summary({ id: 2, name: '완료 프로젝트', status: 'DONE', my_role: 'MEMBER' }),
+              summary({ id: 3, name: '보관 프로젝트', archived: true }),
+            ],
+            page: 1,
+            size: 50,
+            total: 3,
+          })
+        : undefined,
+    )
+    renderAt('/projects')
+
+    const card = (await screen.findByText('진행 프로젝트')).closest('button')!
+    expect(within(card).getByText('이클립스')).toBeTruthy()
+    expect(within(card).getByText('캡스톤 프로젝트 운영 서비스')).toBeTruthy()
+    expect(within(card).getByText('팀장')).toBeTruthy()
+    expect(within(card).getByText('3명')).toBeTruthy()
+    expect(within(card).getByRole('img', { name: /최근 16주 활동/ })).toBeTruthy()
+    expect(screen.queryByText('완료 프로젝트')).toBeNull()
+
+    await userEvent.click(screen.getByText('보관 1'))
+    expect(await screen.findByText('보관 프로젝트')).toBeTruthy()
+    expect(screen.queryByText('진행 프로젝트')).toBeNull()
+  })
+
+  it('프로젝트가 없으면 등록과 초대 코드 입력을 안내한다', async () => {
+    mockApi((path) => (path === '/api/projects' ? json({ items: [], page: 1, size: 50, total: 0 }) : undefined))
+    renderAt('/projects')
+
+    expect(await screen.findByText(/참여한 프로젝트가 없습니다/)).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: '프로젝트 등록' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: '초대 코드 입력' }).length).toBeGreaterThan(0)
+  })
+})
+
+describe('V-19 둘러보기', () => {
+  it('줄 목록에 표시 항목을 보이고, 진행 단계와 정렬을 조회 조건으로 보낸다', async () => {
+    const calls = mockApi((path) =>
+      path === '/api/projects/public'
+        ? json({ items: [summary({ my_role: undefined, is_member: true })], page: 1, size: 50, total: 1 })
+        : undefined,
+    )
+    renderAt('/explore')
+
+    const row = (await screen.findByRole('list')).querySelector('button')!
+    expect(within(row).getByText('이클립스, 팀장 홍길동, 팀원 4명')).toBeTruthy()
+    expect(within(row).getByText('내 프로젝트')).toBeTruthy()
+    expect(within(row).getByText('개발')).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('radio', { name: '검증' }))
+    await userEvent.click(screen.getByRole('radio', { name: '이름순' }))
+    await waitFor(() => {
+      const last = calls.filter((c) => c.path === '/api/projects/public').at(-1)!
+      expect(last.url.searchParams.get('status')).toBe('VERIFICATION')
+      expect(last.url.searchParams.get('sort')).toBe('name')
+    })
+  })
+
+  it('공개된 프로젝트가 없으면 안내한다', async () => {
+    mockApi((path) => (path === '/api/projects/public' ? json({ items: [], page: 1, size: 50, total: 0 }) : undefined))
+    renderAt('/explore')
+
+    expect(await screen.findByText('아직 공개된 프로젝트가 없습니다.')).toBeTruthy()
+  })
+})
+
+describe('V-4 프로젝트 등록', () => {
+  it('학생 모두를 고르면 공개 안내를 보이고, 등록하면 개요로 이동한다', async () => {
+    const calls = mockApi((path, init) => {
+      if (path === '/api/projects' && init?.method === 'POST') return json(detail({ id: 30 }), 201)
+      if (path === '/api/projects/30') return json(detail({ id: 30 }))
+      if (path === '/api/projects/30/readme') return json({ available: false, reason: 'NO_PRIMARY_REPO' })
+      if (path === '/api/projects/30/deliverables') return json({ items: [], page: 1, size: 50, total: 0 })
+      return undefined
+    })
+    const router = renderAt('/projects/new')
+
+    await userEvent.type(await screen.findByRole('textbox', { name: /프로젝트 이름/ }), ' 새 프로젝트 ')
+    expect(screen.queryByRole('note', { name: '공개 안내' })).toBeNull()
+    await userEvent.click(screen.getByRole('radio', { name: '학생 모두' }))
+    const notice = screen.getByRole('note', { name: '공개 안내' })
+    expect(within(notice).getByText(/README가 다른 팀 학생에게 보입니다/)).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('button', { name: '프로젝트 등록' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/projects/30'))
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+      name: '새 프로젝트',
+      team_name: null,
+      description: null,
+      starts_on: null,
+      ends_on: null,
+      visibility: 'STUDENTS',
+    })
+  })
+
+  it('이름이 없으면 입력란 아래에 고칠 내용을 보이고 보내지 않는다', async () => {
+    const calls = mockApi(() => undefined)
+    renderAt('/projects/new')
+
+    await userEvent.click(await screen.findByRole('button', { name: '프로젝트 등록' }))
+
+    expect(await screen.findByText('프로젝트 이름을 1~100자로 입력하세요.')).toBeTruthy()
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+})
+
+describe('V-6 프로젝트 개요', () => {
+  it('대표 저장소 README를 표시한다', async () => {
+    mockApi((path) => {
+      if (path === '/api/projects/12') return json(detail())
+      if (path === '/api/projects/12/readme') {
+        return json({
+          available: true,
+          repo_full_name: 'team/web',
+          is_private: false,
+          path: 'README.md',
+          html_url: 'https://github.com/team/web#readme',
+          markdown: '# 안녕하세요\n\n![화면](docs/screen.png)\n\n<script>alert(1)</script>',
+        })
+      }
+      if (path === '/api/projects/12/deliverables') return json({ items: [], page: 1, size: 50, total: 0 })
+      return undefined
+    })
+    renderAt('/projects/12')
+
+    expect(await screen.findByRole('heading', { name: '안녕하세요' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '화면' }).getAttribute('src')).toBe(
+      'https://raw.githubusercontent.com/team/web/HEAD/docs/screen.png',
+    )
+    expect(document.querySelector('.markdown script')).toBeNull()
+  })
+
+  it('README가 없으면 설명과 안내를 표시한다', async () => {
+    mockApi((path) => {
+      if (path === '/api/projects/12') return json(detail())
+      if (path === '/api/projects/12/readme') return json({ available: false, reason: 'NOT_FOUND' })
+      if (path === '/api/projects/12/deliverables') return json({ items: [], page: 1, size: 50, total: 0 })
+      return undefined
+    })
+    renderAt('/projects/12')
+
+    expect(await screen.findByText(/README가 없거나 아직 가져오지 않았습니다/)).toBeTruthy()
+    expect(screen.getAllByText('캡스톤 프로젝트 운영 서비스').length).toBeGreaterThan(0)
+  })
+
+  it('다른 팀 학생에게는 개요와 활동 탭만 보이고 최근 결과물을 숨긴다', async () => {
+    const calls = mockApi((path) => {
+      if (path === '/api/projects/12') return json(detail({ my_role: null, can_edit: false, visibility: 'STUDENTS' }))
+      if (path === '/api/projects/12/readme') return json({ available: false, reason: 'NOT_FOUND' })
+      return undefined
+    })
+    renderAt('/projects/12')
+
+    await screen.findByRole('tab', { name: '개요' })
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['개요', '활동'])
+    expect(screen.queryByText('최근 결과물')).toBeNull()
+    expect(screen.getAllByRole('link', { name: '둘러보기' }).some((a) => !a.closest('nav'))).toBe(true)
+    expect(calls.some((c) => c.path.endsWith('/deliverables'))).toBe(false)
+  })
+})
+
+describe('V-12 프로젝트 설정', () => {
+  it('바뀐 값만 보내고 대표 저장소를 바꾼다', async () => {
+    const calls = mockApi((path, init) => {
+      if (path === '/api/projects/12' && init?.method === 'PATCH') return json(detail({ team_name: '새 팀' }))
+      if (path === '/api/projects/12') return json(detail())
+      if (path === '/api/projects/12/repos/2/primary') return new Response(null, { status: 204 })
+      return undefined
+    })
+    renderAt('/projects/12/settings')
+
+    const team = await screen.findByRole('textbox', { name: '팀 이름' })
+    await userEvent.clear(team)
+    await userEvent.type(team, '새 팀')
+    await userEvent.click(screen.getByLabelText('저장소', { selector: 'input' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'team/api', hidden: true }))
+    await userEvent.click(screen.getByRole('button', { name: '저장' }))
+
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/projects/12/repos/2/primary')).toBe(true))
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ team_name: '새 팀' })
+  })
+
+  it('보관하기 전에 확인하고, 보관한 프로젝트는 읽기 전용으로 보인다', async () => {
+    let archived = false
+    mockApi((path, init) => {
+      if (path === '/api/projects/12/archive' && init?.method === 'POST') {
+        archived = true
+        return new Response(null, { status: 204 })
+      }
+      if (path === '/api/projects/12') return json(detail({ archived, can_edit: !archived }))
+      return undefined
+    })
+    renderAt('/projects/12/settings')
+
+    await userEvent.click(await screen.findByRole('button', { name: '프로젝트 보관' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: '프로젝트 보관' }))
+
+    expect(await screen.findByText('보관한 프로젝트입니다')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '저장' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '프로젝트 보관' })).toBeNull()
+    expect((screen.getByRole('textbox', { name: /프로젝트 이름/ }) as HTMLInputElement).disabled).toBe(true)
+  })
+
+  it('팀장이 아닌 팀원에게는 설정 탭을 보이지 않고, 주소로 열면 권한 없음을 표시한다', async () => {
+    mockApi((path) => (path === '/api/projects/12' ? json(detail({ my_role: 'MEMBER', can_edit: false })) : undefined))
+    renderAt('/projects/12/settings')
+
+    expect(await screen.findByText('볼 수 있는 권한이 없습니다')).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: '설정' })).toBeNull()
+  })
+})

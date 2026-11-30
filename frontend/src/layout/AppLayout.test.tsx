@@ -23,10 +23,18 @@ function meResponse(role: Role): Me {
   }
 }
 
+const emptyList = { items: [], page: 1, size: 50, total: 0 }
+
+/** 로그인한 사용자의 API. 프로젝트 목록은 비어 있다. */
+async function answerAs(role: Role, input: RequestInfo | URL): Promise<Response> {
+  const path = new URL(String(input), 'http://localhost').pathname
+  if (path === '/api/me') return json(meResponse(role))
+  if (path.startsWith('/api/projects')) return json(emptyList)
+  return new Response(null, { status: 204 })
+}
+
 function signedIn(role: Role) {
-  fetchMock.mockImplementation(async (input) =>
-    String(input).endsWith('/api/me') ? json(meResponse(role)) : new Response(null, { status: 204 }),
-  )
+  fetchMock.mockImplementation((input) => answerAs(role, input))
 }
 
 function signedOut() {
@@ -67,7 +75,7 @@ describe('화면 틀', () => {
     signedIn('STUDENT')
     const router = renderAt('/')
 
-    expect(await screen.findByRole('heading', { name: 'V-19 둘러보기' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: '둘러보기' })).toBeTruthy()
     expect(router.state.location.pathname).toBe('/explore')
     const nav = screen.getByRole('navigation', { name: '주 메뉴' })
     expect(Array.from(nav.querySelectorAll('a')).map((a) => a.textContent)).toEqual(['둘러보기', '내 프로젝트'])
@@ -99,11 +107,11 @@ describe('화면 틀', () => {
 
   it('서버에 연결하지 못하면 다시 시도할 수 있다', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    fetchMock.mockImplementation(async () => json(meResponse('STUDENT')))
+    fetchMock.mockImplementation((input) => answerAs('STUDENT', input))
     renderAt('/projects')
 
     await userEvent.click(await screen.findByRole('button', { name: '다시 시도' }))
-    expect(await screen.findByRole('heading', { name: 'V-3 내 프로젝트' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: '내 프로젝트' })).toBeTruthy()
   })
 
   it('로그아웃하면 세션을 끝내고 시작 화면으로 간다', async () => {

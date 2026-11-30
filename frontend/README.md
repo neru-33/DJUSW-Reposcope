@@ -41,9 +41,10 @@ npm run dev
 | `src/api/client.ts` | API 호출. 쿠키를 보내고 쓰기 요청에 `X-CSRF-Token`을 붙인다. 로그인 중 401이면 세션 만료로 처리한다 |
 | `src/api/useApiData.ts` | 화면이 열릴 때 API를 불러오는 훅 |
 | `src/api/types.ts` | API 공통 응답 타입 |
+| `src/api/projects.ts` | 프로젝트 API 타입과 호출 |
 | `src/auth/` | 현재 사용자, 화면 접근 규칙, 직위별 메뉴, 로그인 주소 |
 | `src/layout/` | 상단바와 본문 틀 |
-| `src/components/` | 불러오는 중, 빈 상태, 오류, 확인 대화상자, 알림 |
+| `src/components/` | 불러오는 중, 빈 상태, 오류, 확인 대화상자, 알림, 진행 단계·주간 활동·저장소 상자 같은 공통 부품, 프로젝트 입력란, README 표시 |
 | `src/screens.ts` | 화면 흐름 문서의 화면 목록, 주소, 접근 규칙 |
 | `src/router.tsx` | 주소와 화면 연결 |
 | `src/pages/` | 화면 |

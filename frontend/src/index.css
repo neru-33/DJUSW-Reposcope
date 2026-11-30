@@ -300,8 +300,571 @@
   background: #32383f;
 }
 
+/* 영역 머리: 영역 제목과 오른쪽 링크 */
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+/* 진행 단계 표시: 지난 단계는 흐린 파랑, 남은 단계는 회색. 현재 단계 색은 화면에서 넣는다. 기준: docs/ui-guide.md 7장 */
+.phase-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.phase-track .seg {
+  display: block;
+  height: 4px;
+  background: #e2e8f0;
+}
+
+.phase-track .seg:first-child,
+.phase-track.large .step:first-child .seg {
+  border-radius: 2px 0 0 2px;
+}
+
+.phase-track .seg:last-child,
+.phase-track.large .step:last-child .seg {
+  border-radius: 0 2px 2px 0;
+}
+
+.phase-track .seg.passed {
+  background: #8fa9d4;
+}
+
+.phase-track.large {
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase-track.large .step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phase-track.large .seg {
+  height: 6px;
+}
+
+.phase-track.large .label {
+  font-size: 13px;
+  color: #8a98ab;
+}
+
+.phase-track.large .step.passed .label {
+  color: #5a6b82;
+}
+
+.phase-track.large .step.current .label {
+  color: #1b2a41;
+  font-weight: 700;
+}
+
+.phase-name {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.project-phase {
+  width: 340px;
+  max-width: 100%;
+}
+
+/* 주간 활동 막대. 기준: docs/ui-guide.md 7장 */
+.activity-strip {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 3px;
+  height: 28px;
+  align-items: end;
+}
+
+.activity-strip .bar {
+  background: #2157b0;
+  border-radius: 1px;
+}
+
+.activity-strip .bar.zero {
+  background: #e2e8f0;
+}
+
+.activity-strip .bar.now {
+  background: #c97a06;
+}
+
+.strip-caption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #6b7b91;
+}
+
+/* V-3 카드 격자: 칸 폭이 300px 이상이 되도록 열 수를 정한다. 기준: docs/ui-guide.md 6장 */
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #d8dfe8;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.project-card {
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+button.project-card:hover {
+  border-color: #2157b0;
+}
+
+.project-card .phase-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px 0;
+}
+
+.project-card .card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  padding: 14px 20px 18px;
+}
+
+.project-card .name {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #1b2a41;
+  overflow-wrap: anywhere;
+}
+
+.project-card .team {
+  font-size: 13px;
+  color: #5a6b82;
+}
+
+.project-card .desc {
+  display: -webkit-box;
+  min-height: calc(14px * 1.6 * 2);
+  margin: 6px 0 0;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #3b4b62;
+}
+
+.project-card .card-activity {
+  padding: 14px 20px;
+  border-top: 1px solid #e8edf3;
+}
+
+.project-card .card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 20px;
+  border-top: 1px solid #e8edf3;
+  font-size: 13px;
+  color: #5a6b82;
+}
+
+.project-card .card-foot strong {
+  color: #1b2a41;
+  font-weight: 600;
+}
+
+/* V-19 줄 목록과 왼쪽 필터(폭 200px). 기준: docs/ui-guide.md 6장 */
+.explore-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.facet .mantine-RadioGroup-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5a6b82;
+}
+
+.facet + .facet {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #d8dfe8;
+}
+
+.explore-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d8dfe8;
+  border-radius: 6px;
+}
+
+.explore-list li + li {
+  border-top: 1px solid #e8edf3;
+}
+
+.explore-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px 200px 96px;
+  gap: 28px;
+  align-items: center;
+  width: 100%;
+  padding: 20px 24px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.explore-row:hover {
+  background: #f7f9fc;
+}
+
+.explore-row:hover .name {
+  color: #2157b0;
+}
+
+.row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.row-title .name {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1b2a41;
+}
+
+.mine-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid #a8c1ea;
+  border-radius: 3px;
+  color: #1a4690;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.row-meta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #5a6b82;
+}
+
+.row-desc {
+  margin: 8px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: #3b4b62;
+}
+
+.row-phase {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row-phase .phase-name {
+  font-size: 13px;
+}
+
+.row-last {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: #6b7b91;
+  text-align: right;
+}
+
+.row-last strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1b2a41;
+}
+
+/* 공개 범위 선택: 설명이 붙은 라디오 묶음. 기준: docs/ui-guide.md 6장 입력 */
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #d8dfe8;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.choice[data-checked='true'] {
+  border-color: #2157b0;
+  background: #f5f8fd;
+}
+
+.choice[data-disabled] {
+  cursor: default;
+}
+
+/* `학생 모두`를 고르면 선택 아래에 표시하는 공개 안내 */
+.public-notice {
+  padding: 12px 16px;
+  border: 1px solid #f2c77f;
+  border-radius: 4px;
+  background: #fdf8ee;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.public-notice ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.public-notice li + li {
+  margin-top: 4px;
+}
+
+/* V-4 오른쪽 칸: 목록 카드 미리보기 */
+.form-aside {
+  position: sticky;
+  top: 24px;
+}
+
+/* 상세: 넓은 칸과 오른쪽 정보 칸(폭 360px). 기준: docs/ui-guide.md 6장 */
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px 12px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.facts dt {
+  color: #5a6b82;
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+}
+
+/* 저장소 상자. 기준: docs/ui-guide.md 7장 */
+.repo-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.repo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #1f2328;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+a.repo-chip:hover {
+  background: #353b43;
+}
+
+.repo-chip.private {
+  background: #eef1f5;
+  border: 1px solid #d8dfe8;
+  color: #3b4b62;
+}
+
+/* 한 줄 유지. 공간이 모자라면 소유자부터 줄이고, 그다음 저장소 이름 끝을 줄인다. */
+.repo-chip .repo-name {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.repo-chip .repo-owner,
+.repo-chip .repo-short {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.repo-chip .repo-owner {
+  flex-shrink: 1000;
+  min-width: 1.2em;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.repo-chip .repo-slash {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.repo-chip .repo-short {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.repo-chip .repo-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 11px;
+}
+
+.repo-chip.private .repo-tag {
+  background: #dde3eb;
+}
+
+/* README */
+.readme-body {
+  padding: 28px 32px 32px;
+}
+
+.markdown {
+  max-width: 80ch;
+  font-size: 15px;
+  line-height: 1.75;
+  color: #24344d;
+  overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown h1 {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e8edf3;
+  font-size: 24px;
+}
+
+.markdown h2 {
+  margin: 28px 0 10px;
+  font-size: 18px;
+}
+
+.markdown h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0 0 14px;
+}
+
+.markdown img {
+  max-width: 100%;
+}
+
+.markdown a {
+  color: #2157b0;
+}
+
+.markdown table {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 16px;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.markdown th,
+.markdown td {
+  padding: 6px 12px;
+  border: 1px solid #d8dfe8;
+  text-align: left;
+}
+
+.markdown th {
+  background: #f3f5f8;
+  font-weight: 600;
+}
+
+.markdown pre {
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #1b2a41;
+  color: #e6ecf5;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.markdown code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.markdown :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #eef1f5;
+  font-size: 0.9em;
+}
+
+/* 비공개 저장소 README의 이미지 자리: 대체 텍스트 */
+.readme-alt {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px dashed #c3ccd8;
+  border-radius: 3px;
+  color: #5a6b82;
+  font-size: 13px;
+}
+
 @media (max-width: 900px) {
   .form-layout,
+  .overview-grid,
   .start-scope-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -313,6 +876,44 @@
 
   .auth-page {
     padding-top: 16px;
+  }
+
+  .form-aside {
+    position: static;
+  }
+}
+
+@media (max-width: 1100px) {
+  .explore-row {
+    grid-template-columns: minmax(0, 1fr) 120px 160px;
+  }
+
+  .row-last {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .explore-layout,
+  .explore-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .explore-row {
+    gap: 14px;
+  }
+
+  /* 필터 두 묶음을 나란히 둔다. */
+  .explore-layout > aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .facet + .facet {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
 }
 
@@ -343,6 +944,10 @@
 }
 
 @media (max-width: 700px) {
+  .readme-body {
+    padding: 20px;
+  }
+
   .main-content {
     padding: 22px 15px 64px;
   }

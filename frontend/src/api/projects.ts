@@ -1,0 +1,110 @@
+import { api } from './client'
+import type { ListResponse } from './types'
+
+/** 진행 상태. 기준: docs/api-spec.md 5장 */
+export type ProjectStatus = 'PLANNING' | 'DEVELOPMENT' | 'VERIFICATION' | 'DONE'
+export type Visibility = 'TEAM' | 'STUDENTS'
+export type ProjectRole = 'LEADER' | 'MEMBER'
+
+/** 목록 항목. `GET /api/projects`는 `my_role`, `GET /api/projects/public`은 `is_member`를 준다. */
+export interface ProjectSummary {
+  id: number
+  name: string
+  team_name: string | null
+  description: string | null
+  status: ProjectStatus
+  visibility: Visibility
+  my_role?: ProjectRole | null
+  is_member?: boolean
+  leader_name: string | null
+  member_count: number
+  last_activity_at: string | null
+  /** 최근 16주 주간 활동 수. 마지막 값이 이번 주다. 통계 API 전까지는 빈 배열이다. */
+  weekly_activity: number[]
+  archived: boolean
+}
+
+export interface ProjectMember {
+  user_id: number
+  name: string
+  login: string
+  github_id: number | null
+  role: ProjectRole
+}
+
+export interface ProjectRepo {
+  repo_id: number
+  full_name: string
+  is_private: boolean
+  is_primary: boolean
+}
+
+/** `GET /api/projects/{id}` 응답 */
+export interface ProjectDetail {
+  id: number
+  name: string
+  team_name: string | null
+  description: string | null
+  starts_on: string | null
+  ends_on: string | null
+  status: ProjectStatus
+  visibility: Visibility
+  my_role: ProjectRole | null
+  archived: boolean
+  can_edit: boolean
+  created_at: string
+  members: ProjectMember[]
+  repos: ProjectRepo[]
+}
+
+/** 등록·수정 요청 본문. 수정은 바꿀 필드만 보낸다. */
+export interface ProjectInput {
+  name: string
+  team_name: string | null
+  description: string | null
+  starts_on: string | null
+  ends_on: string | null
+  visibility: Visibility
+}
+
+export type Readme =
+  | {
+      available: true
+      repo_full_name: string
+      is_private: boolean
+      path: string
+      html_url: string
+      markdown: string
+    }
+  | { available: false; reason: 'NO_PRIMARY_REPO' | 'NOT_FOUND' }
+
+export interface Deliverable {
+  id: number
+  kind: string
+  title: string
+  url: string
+  created_by_name: string | null
+  created_at: string
+  can_edit: boolean
+}
+
+export type PublicSort = 'recent_activity' | 'name' | 'created'
+
+export const projectsApi = {
+  mine: (signal?: AbortSignal) =>
+    api.get<ListResponse<ProjectSummary>>('/api/projects', { include_archived: true, size: 50 }, signal),
+  public: (query: { q?: string; status?: ProjectStatus | null; sort: PublicSort; page: number }, signal?: AbortSignal) =>
+    api.get<ListResponse<ProjectSummary>>(
+      '/api/projects/public',
+      { q: query.q || undefined, status: query.status, sort: query.sort, page: query.page, size: 50 },
+      signal,
+    ),
+  detail: (id: string, signal?: AbortSignal) => api.get<ProjectDetail>(`/api/projects/${id}`, undefined, signal),
+  readme: (id: string, signal?: AbortSignal) => api.get<Readme>(`/api/projects/${id}/readme`, undefined, signal),
+  deliverables: (id: string, signal?: AbortSignal) =>
+    api.get<ListResponse<Deliverable>>(`/api/projects/${id}/deliverables`, { size: 50 }, signal),
+  create: (input: ProjectInput) => api.post<ProjectDetail>('/api/projects', input),
+  update: (id: number, changes: Partial<ProjectInput>) => api.patch<ProjectDetail>(`/api/projects/${id}`, changes),
+  archive: (id: number) => api.post<void>(`/api/projects/${id}/archive`),
+  setPrimaryRepo: (id: number, repoId: number) => api.post<void>(`/api/projects/${id}/repos/${repoId}/primary`),
+}
