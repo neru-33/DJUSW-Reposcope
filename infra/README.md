@@ -277,7 +277,7 @@ sudo DB_HOST=<RDS 주소> GITHUB_APP_ID=<앱 ID> GITHUB_CLIENT_ID=<Client ID> ./
 
 EC2가 재부팅되면 `restart: unless-stopped`로 컨테이너가 다시 뜬다. 이때 worker와 api는 동시에 시작하므로, 마이그레이션이 필요한 새 버전은 재부팅이 아니라 `deploy.sh`로 배포한다.
 
-#### 최초 최고관리자 생성
+#### 최초 root 생성
 
 자동 배포는 초기 관리자 ID와 비밀번호를 전달하지 않는다. 최초 한 번만 신뢰할 수 있는 대화형 EC2 root 셸에서 아래 절차를 실행한다. 수집·계정 마이그레이션과 API 마이그레이션을 적용하고 `operator-otp-key`를 설정해야 한다. 동시에 자동 배포가 실행되지 않도록 한다. 명령이나 로그에 비밀값을 직접 적지 않는다.
 

@@ -4,7 +4,7 @@ import type { Access } from '../screens'
 const OPERATOR_ROLES: Role[] = ['SUPER_ADMIN', 'ADMIN', 'PROFESSOR']
 
 export const roleLabels: Record<Role, string> = {
-  SUPER_ADMIN: '최고관리자',
+  SUPER_ADMIN: 'root',
   ADMIN: '관리자',
   PROFESSOR: '교수',
   STUDENT: '학생',

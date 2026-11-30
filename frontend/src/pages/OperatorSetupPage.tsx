@@ -103,7 +103,7 @@ function PasswordStep({ onDone }: { onDone: (stage: OperatorStage) => void }) {
         <Stack gap="md">
           <PasswordInput
             label="임시 비밀번호"
-            description="최고관리자에게 받은 비밀번호"
+            description="root에게 받은 비밀번호"
             required
             autoComplete="current-password"
             value={currentPassword}

@@ -15,7 +15,7 @@ export function applyStage(response: OperatorStageResponse): OperatorStageRespon
 export function operatorErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === 'temp_password_expired') {
-      return '임시 비밀번호가 만료되었습니다. 최고관리자에게 새 임시 비밀번호를 요청하세요.'
+      return '임시 비밀번호가 만료되었습니다. root에게 새 임시 비밀번호를 요청하세요.'
     }
     if (error.code === 'too_many_attempts') return '로그인 시도가 너무 많습니다. 15분 뒤 다시 시도하세요.'
     if (error.code === 'locked') return '계정이 잠겨 있습니다. 잠시 뒤 다시 시도하세요.'
