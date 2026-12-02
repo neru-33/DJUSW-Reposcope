@@ -12,6 +12,7 @@ import { ProjectCreatePage, ProjectSettingsPage } from './pages/lazyPages'
 import { MyProjectsPage } from './pages/MyProjectsPage'
 import { OperatorLoginPage } from './pages/OperatorLoginPage'
 import { OperatorSetupPage } from './pages/OperatorSetupPage'
+import { ProjectDeliverablesPage } from './pages/ProjectDeliverablesPage'
 import { ProjectLayout, type ProjectTab } from './pages/ProjectLayout'
 import { ProjectMembersPage } from './pages/ProjectMembersPage'
 import { ProjectOverviewPage } from './pages/ProjectOverviewPage'
@@ -30,6 +31,7 @@ const pages: Partial<Record<string, ComponentType>> = {
   'V-5': JoinProjectPage,
   'V-6': ProjectOverviewPage,
   'V-9': ProjectMembersPage,
+  'V-10': ProjectDeliverablesPage,
   'V-11': ProjectReposPage,
   'V-12': ProjectSettingsPage,
   'V-13': OperatorLoginPage,
@@ -41,7 +43,6 @@ const pages: Partial<Record<string, ComponentType>> = {
 const projectTabs: Partial<Record<string, ProjectTab>> = {
   'V-7': 'activity',
   'V-8': 'activity',
-  'V-10': 'deliverables',
 }
 
 const screenRoutes: RouteObject[] = screens.map((screen) => {

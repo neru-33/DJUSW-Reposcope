@@ -1,4 +1,12 @@
-import type { ProjectStatus } from '../api/projects'
+import type { DeliverableKind, ProjectStatus } from '../api/projects'
+
+export const deliverableKinds: Record<DeliverableKind, string> = {
+  DOCUMENT: '문서',
+  SLIDES: '발표자료',
+  DEMO_VIDEO: '시연 영상',
+  REPOSITORY: '저장소',
+  OTHER: '기타',
+}
 
 /** 진행 단계와 색. 기준: docs/ui-guide.md 3장 진행 단계 */
 export const phases: { value: ProjectStatus; label: string; color: string }[] = [
