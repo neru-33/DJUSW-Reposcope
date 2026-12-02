@@ -8,12 +8,12 @@ import { Root } from './layout/Root'
 import { ErrorPage } from './pages/ErrorPage'
 import { ExplorePage } from './pages/ExplorePage'
 import { JoinProjectPage } from './pages/JoinProjectPage'
-import { ProjectCreatePage, ProjectSettingsPage } from './pages/lazyPages'
+import { ProjectAllActivityPage, ProjectCreatePage, ProjectSettingsPage } from './pages/lazyPages'
 import { MyProjectsPage } from './pages/MyProjectsPage'
 import { OperatorLoginPage } from './pages/OperatorLoginPage'
 import { OperatorSetupPage } from './pages/OperatorSetupPage'
+import { ProjectActivityPage } from './pages/ProjectActivityPage'
 import { ProjectDeliverablesPage } from './pages/ProjectDeliverablesPage'
-import { ProjectLayout, type ProjectTab } from './pages/ProjectLayout'
 import { ProjectMembersPage } from './pages/ProjectMembersPage'
 import { ProjectOverviewPage } from './pages/ProjectOverviewPage'
 import { ProjectReposPage } from './pages/ProjectReposPage'
@@ -30,6 +30,8 @@ const pages: Partial<Record<string, ComponentType>> = {
   'V-4': ProjectCreatePage,
   'V-5': JoinProjectPage,
   'V-6': ProjectOverviewPage,
+  'V-7': ProjectActivityPage,
+  'V-8': ProjectAllActivityPage,
   'V-9': ProjectMembersPage,
   'V-10': ProjectDeliverablesPage,
   'V-11': ProjectReposPage,
@@ -39,20 +41,8 @@ const pages: Partial<Record<string, ComponentType>> = {
   'V-19': ExplorePage,
 }
 
-/** 아직 만들지 않은 프로젝트 안 화면의 탭. 임시 화면도 프로젝트 틀 안에 둔다. */
-const projectTabs: Partial<Record<string, ProjectTab>> = {
-  'V-7': 'activity',
-  'V-8': 'activity',
-}
-
 const screenRoutes: RouteObject[] = screens.map((screen) => {
   const Page = pages[screen.code]
-  const tab = projectTabs[screen.code]
-  const placeholder = tab ? (
-    <ProjectLayout tab={tab}>{() => <ScreenPage screen={screen} />}</ProjectLayout>
-  ) : (
-    <ScreenPage screen={screen} />
-  )
   const element = (
     <RequireAccess access={screen.access}>
       {Page ? (
@@ -60,7 +50,7 @@ const screenRoutes: RouteObject[] = screens.map((screen) => {
           <Page />
         </Suspense>
       ) : (
-        placeholder
+        <ScreenPage screen={screen} />
       )}
     </RequireAccess>
   )

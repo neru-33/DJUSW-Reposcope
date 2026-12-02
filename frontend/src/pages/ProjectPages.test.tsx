@@ -57,8 +57,8 @@ function detail(overrides: Partial<ProjectDetail> = {}): ProjectDetail {
     created_at: '2026-10-20T01:00:00Z',
     members: [{ user_id: 7, name: '홍길동', login: 'student-a', github_id: 1234567, role: 'LEADER' }],
     repos: [
-      { repo_id: 1, full_name: 'team/web', is_private: false, is_primary: true },
-      { repo_id: 2, full_name: 'team/api', is_private: true, is_primary: false },
+      { repo_id: 1, full_name: 'team/web', is_private: false, is_primary: true, collect_status: 'COLLECTING' },
+      { repo_id: 2, full_name: 'team/api', is_private: true, is_primary: false, collect_status: 'COLLECTING' },
     ],
     ...overrides,
   }
@@ -234,7 +234,8 @@ describe('V-6 프로젝트 개요', () => {
     })
     renderAt('/projects/12')
 
-    expect(await screen.findByRole('heading', { name: '안녕하세요' })).toBeTruthy()
+    // README 표시 부품은 열 때 불러오므로, 전체 테스트를 함께 돌리면 1초를 넘길 수 있다.
+    expect(await screen.findByRole('heading', { name: '안녕하세요' }, { timeout: 5000 })).toBeTruthy()
     expect(screen.getByRole('img', { name: '화면' }).getAttribute('src')).toBe(
       'https://raw.githubusercontent.com/team/web/HEAD/docs/screen.png',
     )

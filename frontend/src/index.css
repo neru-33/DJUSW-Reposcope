@@ -687,6 +687,28 @@ a.project-card:hover {
   min-width: 0;
 }
 
+/* 활동 목록: 항목 사이를 연한 선으로 나눈다. */
+.activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.activity-list > li + li {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e8edf3;
+}
+
+.activity-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
 /* 저장소 상자. 기준: docs/ui-guide.md 7장 */
 .repo-list {
   display: flex;

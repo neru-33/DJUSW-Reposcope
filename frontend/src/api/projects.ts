@@ -57,19 +57,48 @@ export interface ProjectInvite {
   expires_at: string
 }
 
+export type RepoCollectStatus = 'BACKFILLING' | 'COLLECTING' | 'UNLINKED'
+
 export interface ProjectRepo {
   repo_id: number
   full_name: string
   is_private: boolean
   is_primary: boolean
+  collect_status: RepoCollectStatus
 }
 
-export type RepoCollectStatus = 'BACKFILLING' | 'COLLECTING' | 'UNLINKED'
-
 export interface LinkedRepo extends ProjectRepo {
-  collect_status: RepoCollectStatus
   last_activity_at: string | null
   linked_at: string
+}
+
+export type ActivityKind = 'COMMIT' | 'PR' | 'ISSUE' | 'REVIEW'
+
+/** 활동 목록 항목. 기준: docs/api-spec.md 9장 */
+export interface Activity {
+  id: number
+  kind: ActivityKind
+  ref: string
+  parent_ref: string | null
+  title: string | null
+  state: string | null
+  actor_login: string | null
+  /** 팀원과 연결되지 않은 작성자는 `null`이다. */
+  actor_name: string | null
+  repo_full_name: string
+  occurred_at: string
+  merged_at: string | null
+  /** GitHub 링크. 수집할 때 받지 못하면 `null`이다. */
+  url: string | null
+}
+
+/** 활동 조회 조건. 날짜는 `YYYY-MM-DD`이고 한국 시간 기준이다. */
+export interface ActivityFilter {
+  from: string | null
+  to: string | null
+  kind: ActivityKind | null
+  actor: string | null
+  repo_id: number | null
 }
 
 export type RepoCandidate = Pick<ProjectRepo, 'repo_id' | 'full_name' | 'is_private'>
@@ -181,5 +210,7 @@ export const projectsApi = {
     api.get<RepoCandidates>(`/api/projects/${id}/repo-candidates`, undefined, signal),
   linkRepo: (id: number, repoId: number) => api.post<void>(`/api/projects/${id}/repos`, { repo_id: repoId }),
   unlinkRepo: (id: number, repoId: number) => api.delete<void>(`/api/projects/${id}/repos/${repoId}`),
+  activities: (id: number, filter: ActivityFilter, page: number, size: number, signal?: AbortSignal) =>
+    api.get<ListResponse<Activity>>(`/api/projects/${id}/activities`, { ...filter, page, size }, signal),
   setPrimaryRepo: (id: number, repoId: number) => api.post<void>(`/api/projects/${id}/repos/${repoId}/primary`),
 }
