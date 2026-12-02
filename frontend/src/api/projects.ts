@@ -19,7 +19,7 @@ export interface ProjectSummary {
   leader_name: string | null
   member_count: number
   last_activity_at: string | null
-  /** 최근 16주 주간 활동 수. 마지막 값이 이번 주다. 통계 API 전까지는 빈 배열이다. */
+  /** 최근 16주의 주간 활동 수(커밋, PR, 이슈, 리뷰 합계). 마지막 값이 이번 주다. */
   weekly_activity: number[]
   archived: boolean
 }
@@ -92,13 +92,35 @@ export interface Activity {
   url: string | null
 }
 
-/** 활동 조회 조건. 날짜는 `YYYY-MM-DD`이고 한국 시간 기준이다. */
-export interface ActivityFilter {
+/** 활동·통계의 조회 기간. 날짜는 `YYYY-MM-DD`이고 한국 시간 기준이다. */
+export interface ActivityPeriod {
   from: string | null
   to: string | null
+}
+
+export interface ActivityFilter extends ActivityPeriod {
   kind: ActivityKind | null
   actor: string | null
   repo_id: number | null
+}
+
+export interface ActivityCounts {
+  commits: number
+  pull_requests: number
+  issues: number
+  reviews: number
+}
+
+/** 프로젝트 통계. 기준: docs/api-spec.md 10장 */
+export interface ProjectStats {
+  summary: ActivityCounts & {
+    open_pull_requests: number
+    merged_pull_requests: number
+    last_activity_at: string | null
+  }
+  weekly: (ActivityCounts & { week_start: string; merged_pull_requests: number })[]
+  members: (ActivityCounts & { user_id: number; name: string; login: string })[]
+  unlinked_actors: ActivityCounts
 }
 
 export type RepoCandidate = Pick<ProjectRepo, 'repo_id' | 'full_name' | 'is_private'>
@@ -212,5 +234,7 @@ export const projectsApi = {
   unlinkRepo: (id: number, repoId: number) => api.delete<void>(`/api/projects/${id}/repos/${repoId}`),
   activities: (id: number, filter: ActivityFilter, page: number, size: number, signal?: AbortSignal) =>
     api.get<ListResponse<Activity>>(`/api/projects/${id}/activities`, { ...filter, page, size }, signal),
+  stats: (id: number, period: ActivityPeriod, signal?: AbortSignal) =>
+    api.get<ProjectStats>(`/api/projects/${id}/stats`, { ...period }, signal),
   setPrimaryRepo: (id: number, repoId: number) => api.post<void>(`/api/projects/${id}/repos/${repoId}/primary`),
 }

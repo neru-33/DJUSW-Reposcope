@@ -10,6 +10,7 @@ import { routes } from '../router'
 import { theme } from '../theme'
 
 const fetchMock = vi.fn<typeof fetch>()
+const weeklyActivity = [0, 2, 5, 8, 6, 0, 11, 14, 17, 21, 18, 24, 19, 26, 31, 22]
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -106,7 +107,7 @@ describe('V-3 내 프로젝트', () => {
       path === '/api/projects'
         ? json({
             items: [
-              summary({ id: 1, name: '진행 프로젝트', member_count: 3 }),
+              summary({ id: 1, name: '진행 프로젝트', member_count: 3, weekly_activity: weeklyActivity }),
               summary({ id: 2, name: '완료 프로젝트', status: 'DONE', my_role: 'MEMBER' }),
               summary({ id: 3, name: '보관 프로젝트', archived: true }),
             ],
@@ -124,7 +125,10 @@ describe('V-3 내 프로젝트', () => {
     expect(within(card).getByText('캡스톤 프로젝트 운영 서비스')).toBeTruthy()
     expect(within(card).getByText('팀장')).toBeTruthy()
     expect(within(card).getByText('3명')).toBeTruthy()
-    expect(within(card).getByRole('img', { name: /최근 16주 활동/ })).toBeTruthy()
+    const strip = within(card).getByRole('img', { name: '최근 16주 활동 224건, 이번 주 22건' })
+    expect(strip.children).toHaveLength(16)
+    expect(strip.lastElementChild?.classList.contains('now')).toBe(true)
+    expect((strip.children[14] as HTMLElement).style.height).toBe('100%')
     expect(screen.queryByText('완료 프로젝트')).toBeNull()
 
     await userEvent.click(screen.getByText('보관 1'))
@@ -146,7 +150,7 @@ describe('V-19 둘러보기', () => {
   it('줄 목록에 표시 항목을 보이고, 진행 단계와 정렬을 조회 조건으로 보낸다', async () => {
     const calls = mockApi((path) =>
       path === '/api/projects/public'
-        ? json({ items: [summary({ my_role: undefined, is_member: true })], page: 1, size: 50, total: 1 })
+        ? json({ items: [summary({ my_role: undefined, is_member: true, weekly_activity: weeklyActivity })], page: 1, size: 50, total: 1 })
         : undefined,
     )
     renderAt('/explore')
@@ -156,6 +160,7 @@ describe('V-19 둘러보기', () => {
     expect(within(row).getByText('이클립스, 팀장 홍길동, 팀원 4명')).toBeTruthy()
     expect(within(row).getByText('내 프로젝트')).toBeTruthy()
     expect(within(row).getByText('개발')).toBeTruthy()
+    expect(within(row).getByRole('img', { name: '최근 16주 활동 224건, 이번 주 22건' }).children).toHaveLength(16)
 
     await userEvent.click(screen.getByRole('radio', { name: '검증' }))
     await userEvent.click(screen.getByRole('radio', { name: '이름순' }))

@@ -4,13 +4,14 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Activity, ProjectDetail } from '../api/projects'
+import type { Activity, ProjectDetail, ProjectStats } from '../api/projects'
 import type { Me } from '../api/types'
 import { routes } from '../router'
 import { theme } from '../theme'
 
 const fetchMock = vi.fn<typeof fetch>()
 const activitiesPath = '/api/projects/12/activities'
+const statsPath = '/api/projects/12/stats'
 
 const student: Me = {
   user: { id: 7, github_id: 1234567, login: 'student-a', role: 'STUDENT', name: '홍길동' },
@@ -62,11 +63,31 @@ function activity(overrides: Partial<Activity>): Activity {
 }
 
 const items: Activity[] = [
-  activity({ id: 5 }),
+  activity({ id: 5, occurred_at: '2026-11-06T15:23:45Z', merged_at: '2026-11-07T05:00:00Z' }),
   activity({ id: 4, kind: 'REVIEW', ref: '900', parent_ref: '42', title: null, url: 'https://github.com/team/web/pull/42#pullrequestreview-900' }),
   activity({ id: 3, kind: 'COMMIT', ref: 'abcdef1234', title: '목록 쿼리 수정', actor_login: 'outsider', actor_name: null, url: 'https://github.com/team/web/commit/abcdef1234' }),
   activity({ id: 2, kind: 'ISSUE', ref: '7', title: '로그인 오류', repo_full_name: 'team/api', url: 'https://github.com/team/api/issues/7' }),
 ]
+
+const zero = { commits: 0, pull_requests: 0, issues: 0, reviews: 0 }
+const emptyStats: ProjectStats = {
+  summary: { ...zero, open_pull_requests: 0, merged_pull_requests: 0, last_activity_at: null },
+  weekly: [],
+  members: [
+    { user_id: 8, name: '김철수', login: 'student-b', ...zero },
+    { user_id: 7, name: '홍길동', login: 'student-a', ...zero },
+  ],
+  unlinked_actors: zero,
+}
+const projectStats: ProjectStats = {
+  summary: {
+    commits: 1, pull_requests: 1, issues: 1, reviews: 1, open_pull_requests: 0, merged_pull_requests: 1,
+    last_activity_at: items[0].occurred_at,
+  },
+  weekly: [{ week_start: '2026-11-02', commits: 1, pull_requests: 1, merged_pull_requests: 1, issues: 1, reviews: 1 }],
+  members: [emptyStats.members[0], { ...emptyStats.members[1], pull_requests: 1, reviews: 1, issues: 1 }],
+  unlinked_actors: { ...zero, commits: 1 },
+}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -75,7 +96,8 @@ function json(body: unknown, status = 200): Response {
 function mockApi({
   detail = {},
   list = () => json({ items, page: 1, size: 50, total: items.length }),
-}: { detail?: Partial<ProjectDetail>; list?: (url: URL) => Response } = {}) {
+  stats = () => json(emptyStats),
+}: { detail?: Partial<ProjectDetail>; list?: (url: URL) => Response; stats?: (url: URL) => Response } = {}) {
   const calls: URL[] = []
   fetchMock.mockImplementation(async (input) => {
     const url = new URL(String(input), 'http://localhost')
@@ -83,9 +105,10 @@ function mockApi({
     if (url.pathname === '/api/me') return json(student)
     if (url.pathname === '/api/projects/12') return json({ ...project, ...detail })
     if (url.pathname === activitiesPath) return list(url)
+    if (url.pathname === statsPath) return stats(url)
     return json({ error: 'not_found', message: '없음' }, 404)
   })
-  return () => calls.filter((url) => url.pathname === activitiesPath)
+  return (path = activitiesPath) => calls.filter((url) => url.pathname === path)
 }
 
 function renderAt(path: string) {
@@ -106,6 +129,67 @@ afterEach(() => {
 })
 
 describe('V-7 활동', () => {
+  it('전체 기간 요약과 주간 차트, 이름순 팀원별 수, 집계 안내를 보인다', async () => {
+    const calls = mockApi({ stats: () => json(projectStats) })
+    renderAt('/projects/12/activity')
+
+    const summary = within(await screen.findByLabelText('활동 요약', {}, { timeout: 3000 }))
+    expect(summary.getAllByRole('term').map((term) => term.textContent))
+      .toEqual(['커밋', 'PR', '이슈', '열린 PR', '병합 PR', '마지막 활동일'])
+    expect(summary.getAllByRole('definition').map((value) => value.textContent))
+      .toEqual(['1', '1', '1', '0', '1', '2026. 11. 7.'])
+    expect(calls(statsPath)[0].search).toBe('')
+    expect(screen.getByRole('region', { name: '주간 활동 추이' })).toBeTruthy()
+
+    const table = within(screen.getByRole('table', { name: '팀원별 활동' }))
+    expect(table.getAllByRole('columnheader').map((cell) => cell.textContent))
+      .toEqual(['이름', 'PR', '리뷰', '이슈', '커밋'])
+    const rows = table.getAllByRole('row').slice(1)
+    expect(rows.map((row) => within(row).getByRole('rowheader').textContent))
+      .toEqual(['김철수', '홍길동', '미연결 작성자'])
+    expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent)))
+      .toEqual([['0', '0', '0', '0'], ['1', '1', '1', '0'], ['0', '0', '0', '1']])
+    const guide = within(screen.getByRole('region', { name: '집계 안내' }))
+    expect(guide.getByText(/참고자료.*모든 브랜치.*작업 커밋과 병합 커밋/)).toBeTruthy()
+  })
+
+  it('기간을 바꾸면 통계만 다시 조회하고 두 날짜를 지우면 전체 기간으로 돌아간다', async () => {
+    const calls = mockApi({
+      stats: (url) => {
+        if (!url.search) return json(projectStats)
+        const weekly = url.searchParams.has('from') ? [{ ...zero, week_start: '2026-10-26', merged_pull_requests: 0 }] : []
+        return json({ ...emptyStats, weekly })
+      },
+    })
+    renderAt('/projects/12/activity')
+
+    const recent = within(await screen.findByRole('region', { name: '최근 활동' }))
+    const initialRecentCalls = calls().length
+    const start = screen.getByRole('textbox', { name: '시작일' })
+    const end = screen.getByRole('textbox', { name: '종료일' })
+    expect((start as HTMLInputElement).value).toBe('')
+    expect((end as HTMLInputElement).value).toBe('')
+    await userEvent.type(end, '2026-11-01')
+    await userEvent.tab()
+    expect(await screen.findByText('이 기간에 집계된 주간 활동이 없습니다.')).toBeTruthy()
+
+    await userEvent.type(start, '2026-10-26')
+    await userEvent.tab()
+
+    await waitFor(() => expect(calls(statsPath).at(-1)?.search).toBe('?from=2026-10-26&to=2026-11-01'))
+    await screen.findByRole('region', { name: '주간 활동 추이' })
+    expect(screen.queryByText('이 기간에 집계된 주간 활동이 없습니다.')).toBeNull()
+    expect(within(screen.getByLabelText('활동 요약')).getByText('없음')).toBeTruthy()
+    expect(recent.getByRole('link', { name: '저장소 목록 화면 추가' })).toBeTruthy()
+    expect(calls()).toHaveLength(initialRecentCalls)
+
+    await userEvent.click(screen.getByRole('button', { name: '시작일 지우기' }))
+    await userEvent.click(screen.getByRole('button', { name: '종료일 지우기' }))
+    await waitFor(() => expect(calls(statsPath).at(-1)?.search).toBe(''))
+    expect(await screen.findByText('2026. 11. 7.')).toBeTruthy()
+    expect(calls()).toHaveLength(initialRecentCalls)
+  })
+
   it('조건 없이 최신 5개를 받아 보이고 전체 활동 보기 링크를 둔다', async () => {
     const activityCalls = mockApi()
     renderAt('/projects/12/activity')
@@ -156,7 +240,7 @@ describe('V-7 활동', () => {
 
 describe('V-8 전체 활동', () => {
   it('표에 종류, 제목, 작성자, 저장소, 시각을 보이고 전체 건수를 표시한다', async () => {
-    mockApi()
+    const calls = mockApi()
     renderAt('/projects/12/activity/all')
 
     const table = await screen.findByRole('table', { name: '활동 목록' })
@@ -169,6 +253,7 @@ describe('V-8 전체 활동', () => {
     expect(within(rows[3]).getByRole('link', { name: '로그인 오류' }).getAttribute('href')).toBe('https://github.com/team/api/issues/7')
     expect(within(rows[3]).getByText('team/api')).toBeTruthy()
     expect(screen.getByText('전체 4건')).toBeTruthy()
+    expect(calls(statsPath)).toHaveLength(0)
   })
 
   it('GitHub 링크가 없는 활동은 제목을 링크 없이 보인다', async () => {
