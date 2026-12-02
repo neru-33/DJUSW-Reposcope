@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ProjectDetail, ProjectSummary, TeamMember } from '../api/projects'
+import type { Deliverable, ProjectDetail, ProjectSummary, TeamMember } from '../api/projects'
 import type { Me } from '../api/types'
 import { routes } from '../router'
 import { theme } from '../theme'
@@ -381,6 +381,108 @@ describe('V-9 팀원', () => {
 
     expect(await screen.findByText('볼 수 있는 권한이 없습니다')).toBeTruthy()
     expect(calls.some((call) => call.path === '/api/projects/12/members')).toBe(false)
+  })
+})
+
+describe('V-10 결과물', () => {
+  const deliverable: Deliverable = {
+    id: 10,
+    kind: 'SLIDES',
+    title: '최종 발표자료',
+    url: 'https://example.com/slides',
+    created_by_name: '시연 팀원',
+    created_at: '2026-11-29T12:00:00Z',
+    can_edit: true,
+  }
+
+  it('팀원에게 등록을 안내하고, HTTPS 링크를 등록하면 목록과 개요에 표시한다', async () => {
+    const items: Deliverable[] = []
+    const calls = mockApi((path, init) => {
+      if (path === '/api/projects/12') return json(detail({ my_role: 'MEMBER', can_edit: false }))
+      if (path === '/api/projects/12/readme') return json({ available: false, reason: 'NO_PRIMARY_REPO' })
+      if (path !== '/api/projects/12/deliverables') return undefined
+      if (init?.method === 'POST') {
+        items.push({ ...deliverable, ...JSON.parse(String(init.body)) })
+        return json(items[0], 201)
+      }
+      return json({ items, page: 1, size: 50, total: items.length })
+    })
+    renderAt('/projects/12/deliverables')
+    expect(await screen.findByText(/결과물 등록 버튼으로 링크를 추가하세요/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: '결과물 등록' }))
+    const form = within(await screen.findByRole('dialog', { name: '결과물 등록' }))
+    await userEvent.click(form.getByLabelText(/종류/, { selector: 'input' }))
+    await userEvent.click(await screen.findByRole('option', { name: '발표자료', hidden: true }))
+    await userEvent.type(form.getByRole('textbox', { name: '제목' }), deliverable.title)
+    const url = form.getByRole('textbox', { name: '링크' })
+    await userEvent.type(url, 'http://example.com/slides')
+    await userEvent.click(form.getByRole('button', { name: '결과물 등록' }))
+    expect(await form.findByText(/https:\/\/로 시작하는/)).toBeTruthy()
+    expect(calls.some((call) => call.method === 'POST')).toBe(false)
+
+    await userEvent.clear(url)
+    await userEvent.type(url, deliverable.url)
+    await userEvent.click(form.getByRole('button', { name: '결과물 등록' }))
+    expect(await screen.findByRole('heading', { name: deliverable.title })).toBeTruthy()
+    expect(screen.getByRole('link', { name: deliverable.url }).getAttribute('href')).toBe(deliverable.url)
+    expect(calls.find((call) => call.method === 'POST')?.body)
+      .toEqual({ kind: 'SLIDES', title: deliverable.title, url: deliverable.url })
+
+    await userEvent.click(screen.getByRole('tab', { name: '개요' }))
+    const recent = await screen.findByRole('region', { name: '최근 결과물' })
+    expect((await within(recent).findByRole('link', { name: deliverable.title })).getAttribute('href'))
+      .toBe(deliverable.url)
+  })
+
+  it('수정 가능한 결과물만 관리할 수 있고, 변경된 필드만 보내며 삭제 전에 확인한다', async () => {
+    let items = [deliverable, { ...deliverable, id: 11, title: '다른 팀원의 결과물', can_edit: false }]
+    const calls = mockApi((path, init) => {
+      if (path === '/api/projects/12') return json(detail({ my_role: 'MEMBER', can_edit: false }))
+      if (path === '/api/projects/12/deliverables') return json({ items, page: 1, size: 50, total: items.length })
+      if (path === '/api/projects/12/deliverables/10' && init?.method === 'PATCH') {
+        items = [{ ...deliverable, ...JSON.parse(String(init.body)) }, items[1]]
+        return json(items[0])
+      }
+      if (path === '/api/projects/12/deliverables/10' && init?.method === 'DELETE') {
+        items = [items[1]]
+        return new Response(null, { status: 204 })
+      }
+      return undefined
+    })
+    renderAt('/projects/12/deliverables')
+    await screen.findByRole('heading', { name: '다른 팀원의 결과물' })
+    expect(screen.queryByRole('button', { name: /다른 팀원의 결과물 (수정|삭제)/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: '최종 발표자료 수정' }))
+    const form = within(await screen.findByRole('dialog', { name: '결과물 수정' }))
+    const title = form.getByRole('textbox', { name: '제목' })
+    await userEvent.clear(title)
+    await userEvent.type(title, '수정한 발표자료')
+    await userEvent.click(form.getByRole('button', { name: '변경 저장' }))
+    await userEvent.click(await screen.findByRole('button', { name: '수정한 발표자료 삭제' }))
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ title: '수정한 발표자료' })
+    const confirmation = within(await screen.findByRole('dialog', { name: '결과물 삭제' }))
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+    await userEvent.click(confirmation.getByRole('button', { name: '결과물 삭제' }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: '수정한 발표자료' })).toBeNull())
+    expect(calls.find((call) => call.method === 'DELETE')?.path).toBe('/api/projects/12/deliverables/10')
+  })
+
+  it('결과물이 50개를 넘으면 V-6의 최근 결과물에 마지막 두 페이지의 최신 3개를 표시한다', async () => {
+    const items = Array.from({ length: 51 }, (_, index) => ({
+      ...deliverable, id: index + 1, title: `결과물 ${index + 1}`,
+    }))
+    mockApi((path, _init, url) => {
+      if (path === '/api/projects/12') return json(detail())
+      if (path === '/api/projects/12/readme') return json({ available: false, reason: 'NO_PRIMARY_REPO' })
+      if (path !== '/api/projects/12/deliverables') return undefined
+      const page = Number(url.searchParams.get('page'))
+      return json({ items: items.slice((page - 1) * 50, page * 50), page, size: 50, total: items.length })
+    })
+    renderAt('/projects/12')
+    const recent = within(await screen.findByRole('region', { name: '최근 결과물' }))
+    await recent.findByRole('link', { name: '결과물 51' })
+    expect(recent.getAllByRole('link').map((link) => link.textContent))
+      .toEqual(['전체 보기', '결과물 51', '결과물 50', '결과물 49'])
   })
 })
 

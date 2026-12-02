@@ -118,17 +118,26 @@ export type Readme =
     }
   | { available: false; reason: 'NO_PRIMARY_REPO' | 'NOT_FOUND' }
 
-export interface Deliverable {
-  id: number
-  kind: string
+export type DeliverableKind = 'DOCUMENT' | 'SLIDES' | 'DEMO_VIDEO' | 'REPOSITORY' | 'OTHER'
+
+export interface DeliverableInput {
+  kind: DeliverableKind
   title: string
   url: string
+}
+
+export interface Deliverable extends DeliverableInput {
+  id: number
   created_by_name: string | null
   created_at: string
   can_edit: boolean
 }
 
 export type PublicSort = 'recent_activity' | 'name' | 'created'
+
+function listDeliverables(id: number, page: number, signal?: AbortSignal) {
+  return api.get<ListResponse<Deliverable>>(`/api/projects/${id}/deliverables`, { page, size: 50 }, signal)
+}
 
 export const projectsApi = {
   mine: (signal?: AbortSignal) =>
@@ -141,8 +150,18 @@ export const projectsApi = {
     ),
   detail: (id: string, signal?: AbortSignal) => api.get<ProjectDetail>(`/api/projects/${id}`, undefined, signal),
   readme: (id: string, signal?: AbortSignal) => api.get<Readme>(`/api/projects/${id}/readme`, undefined, signal),
-  deliverables: (id: string, signal?: AbortSignal) =>
-    api.get<ListResponse<Deliverable>>(`/api/projects/${id}/deliverables`, { size: 50 }, signal),
+  deliverables: listDeliverables,
+  lastDeliverables: async (id: number, signal?: AbortSignal) => {
+    const first = await listDeliverables(id, 1, signal)
+    const lastPage = Math.ceil(first.total / first.size)
+    return lastPage > 1 ? listDeliverables(id, lastPage, signal) : first
+  },
+  createDeliverable: (id: number, input: DeliverableInput) =>
+    api.post<Deliverable>(`/api/projects/${id}/deliverables`, input),
+  updateDeliverable: (id: number, deliverableId: number, changes: Partial<DeliverableInput>) =>
+    api.patch<Deliverable>(`/api/projects/${id}/deliverables/${deliverableId}`, changes),
+  deleteDeliverable: (id: number, deliverableId: number) =>
+    api.delete<void>(`/api/projects/${id}/deliverables/${deliverableId}`),
   changeStatus: (id: number, status: ProjectStatus, memo: string) =>
     api.post<void>(`/api/projects/${id}/status`, { status, memo: memo.trim() || null }),
   statusHistory: (id: number, page: number, signal?: AbortSignal) =>

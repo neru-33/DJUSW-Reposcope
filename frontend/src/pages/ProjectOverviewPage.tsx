@@ -7,20 +7,12 @@ import { useApiData } from '../api/useApiData'
 import { ErrorState } from '../components/states'
 import { GitHubAvatar, RepoChip } from '../components/project'
 import { ProjectStatusPanel } from '../components/ProjectStatusPanel'
-import { formatDate, roleLabel } from '../components/projectFormat'
+import { deliverableKinds, formatDate, roleLabel } from '../components/projectFormat'
 import type { ProjectAccess } from './projectAccess'
 import { ProjectLayout } from './ProjectLayout'
 
 /** Markdown 표시 라이브러리는 README를 보여 줄 때만 불러온다. */
 const Readme = lazy(() => import('../components/Readme').then((m) => ({ default: m.Readme })))
-
-const deliverableKinds: Record<string, string> = {
-  DOCUMENT: '문서',
-  SLIDES: '발표자료',
-  DEMO_VIDEO: '시연 영상',
-  REPOSITORY: '저장소',
-  OTHER: '기타',
-}
 
 /** README가 없을 때 대신 보이는 설명과 안내 */
 function ReadmeFallback({ project, reason, access }: { project: ProjectDetail; reason: string; access: ProjectAccess }) {
@@ -115,7 +107,14 @@ function ReadmePanel({ project, access }: { project: ProjectDetail; access: Proj
 
 function RecentDeliverables({ project }: { project: ProjectDetail }) {
   const id = String(project.id)
-  const list = useApiData((signal) => projectsApi.deliverables(id, signal), `deliverables:${id}`)
+  const list = useApiData(async (signal) => {
+    // 결과물 API는 오래된 결과물부터 반환한다.
+    const last = await projectsApi.lastDeliverables(project.id, signal)
+    const prior = last.page > 1 && last.items.length < 3
+      ? (await projectsApi.deliverables(project.id, last.page - 1, signal)).items
+      : []
+    return [...prior, ...last.items].slice(-3).reverse()
+  }, `recent-deliverables:${id}`)
   return (
     <section className="panel panel-body" aria-labelledby="recent-deliverables">
       <Group justify="space-between" mb={12}>
@@ -133,25 +132,22 @@ function RecentDeliverables({ project }: { project: ProjectDetail }) {
         </Text>
       )}
       {list.status === 'ready' &&
-        (list.data.items.length === 0 ? (
+        (list.data.length === 0 ? (
           <Text size="sm" c="dimmed">
             등록한 결과물이 없습니다.
           </Text>
         ) : (
           <Stack gap={10}>
-            {list.data.items
-              .slice(-3)
-              .reverse()
-              .map((d) => (
-                <div key={d.id}>
-                  <Anchor href={d.url} target="_blank" rel="noreferrer">
-                    {d.title}
-                  </Anchor>
-                  <Text size="xs" c="dimmed">
-                    {deliverableKinds[d.kind] ?? d.kind}, {formatDate(d.created_at)}
-                  </Text>
-                </div>
-              ))}
+            {list.data.map((d) => (
+              <div key={d.id}>
+                <Anchor href={d.url} target="_blank" rel="noreferrer" style={{ overflowWrap: 'anywhere' }}>
+                  {d.title}
+                </Anchor>
+                <Text size="xs" c="dimmed">
+                  {deliverableKinds[d.kind] ?? d.kind}, {formatDate(d.created_at)}
+                </Text>
+              </div>
+            ))}
           </Stack>
         ))}
     </section>
