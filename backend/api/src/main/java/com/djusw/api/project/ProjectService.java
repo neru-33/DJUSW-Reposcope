@@ -26,6 +26,7 @@ class ProjectService {
     private final String projectRepos;
     private final String accountUsers;
     private final String ingestRepos;
+    private final String backfillJobs;
     private final String auditLogs;
     private final String invites;
 
@@ -43,12 +44,32 @@ class ProjectService {
         this.projectRepos = "\"" + schema + "\".project_repos";
         this.accountUsers = "\"" + ingestSchema + "\".users";
         this.ingestRepos = "\"" + ingestSchema + "\".repos";
+        this.backfillJobs = "\"" + ingestSchema + "\".backfill_jobs";
         this.auditLogs = "\"" + schema + "\".audit_logs";
         this.invites = "\"" + schema + "\".project_invites";
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ProjectDetail detail(CurrentUser user, long id) {
+        var p = requireReadableProject(user, id, true);
+        boolean canEdit = !p.archived() && canManage(user, p.myRole());
+        var projectMembers = jdbc.query("SELECT m.user_id, u.name, u.login, u.github_id, m.role FROM " + members
+                        + " m JOIN " + accountUsers + " u ON u.id = m.user_id WHERE m.project_id = ? AND m.removed_at IS NULL"
+                        + " ORDER BY CASE WHEN m.role = 'LEADER' THEN 0 ELSE 1 END, u.name, m.user_id",
+                (rs, row) -> new Member(rs.getLong("user_id"), rs.getString("name"), rs.getString("login"),
+                        rs.getObject("github_id", Long.class), rs.getString("role")), id);
+        var repos = jdbc.query("SELECT r.repo_id, r.full_name, r.is_private, pr.is_primary, "
+                        + ProjectRepoService.COLLECT_STATUS + " FROM " + projectRepos
+                        + " pr JOIN " + ingestRepos + " r ON r.repo_id = pr.github_repo_id"
+                        + " LEFT JOIN " + backfillJobs + " j ON j.repo_id = r.repo_id"
+                        + " WHERE pr.project_id = ? AND pr.unlinked_at IS NULL ORDER BY pr.linked_at, pr.id",
+                (rs, row) -> new Repo(rs.getLong("repo_id"), rs.getString("full_name"),
+                        rs.getBoolean("is_private"), rs.getBoolean("is_primary"), rs.getString("collect_status")), id);
+        return new ProjectDetail(p.id(), p.name(), p.teamName(), p.description(), p.startsOn(), p.endsOn(),
+                p.status(), p.visibility(), p.myRole(), p.archived(), canEdit, p.createdAt(), projectMembers, repos);
+    }
+
+    ProjectRow requireReadableProject(CurrentUser user, long id, boolean allowPublic) {
         var matches = jdbc.query("SELECT p.*, m.role AS my_role FROM " + projects + " p LEFT JOIN " + members
                         + " m ON m.project_id = p.id AND m.user_id = ? AND m.removed_at IS NULL WHERE p.id = ?",
                 (rs, row) -> new ProjectRow(rs.getLong("id"), rs.getString("name"), rs.getString("team_name"),
@@ -58,25 +79,27 @@ class ProjectService {
                         rs.getTimestamp("created_at").toInstant()), user.id(), id);
         if (matches.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "not_found", "프로젝트를 찾을 수 없습니다.");
         var p = matches.getFirst();
-        boolean staff = user.role() == CurrentUser.Role.ADMIN || user.role() == CurrentUser.Role.SUPER_ADMIN;
+        boolean staff = isOperator(user);
         boolean professor = user.role() == CurrentUser.Role.PROFESSOR;
         boolean student = user.role() == CurrentUser.Role.STUDENT;
-        if (!staff && !professor && !(student && (p.myRole() != null || "STUDENTS".equals(p.visibility())))) {
+        if (!staff && !professor && !(student && (p.myRole() != null || (allowPublic && "STUDENTS".equals(p.visibility()))))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "forbidden", "접근 권한이 없습니다.");
         }
-        boolean canEdit = !p.archived() && (staff || (student && "LEADER".equals(p.myRole())));
-        var projectMembers = jdbc.query("SELECT m.user_id, u.name, u.login, u.github_id, m.role FROM " + members
-                        + " m JOIN " + accountUsers + " u ON u.id = m.user_id WHERE m.project_id = ? AND m.removed_at IS NULL"
-                        + " ORDER BY CASE WHEN m.role = 'LEADER' THEN 0 ELSE 1 END, u.name, m.user_id",
-                (rs, row) -> new Member(rs.getLong("user_id"), rs.getString("name"), rs.getString("login"),
-                        rs.getObject("github_id", Long.class), rs.getString("role")), id);
-        var repos = jdbc.query("SELECT r.repo_id, r.full_name, r.is_private, pr.is_primary FROM " + projectRepos
-                        + " pr JOIN " + ingestRepos + " r ON r.repo_id = pr.github_repo_id"
-                        + " WHERE pr.project_id = ? AND pr.unlinked_at IS NULL ORDER BY pr.linked_at, pr.id",
-                (rs, row) -> new Repo(rs.getLong("repo_id"), rs.getString("full_name"),
-                        rs.getBoolean("is_private"), rs.getBoolean("is_primary")), id);
-        return new ProjectDetail(p.id(), p.name(), p.teamName(), p.description(), p.startsOn(), p.endsOn(),
-                p.status(), p.visibility(), p.myRole(), p.archived(), canEdit, p.createdAt(), projectMembers, repos);
+        return p;
+    }
+
+    void requireProjectManager(CurrentUser user, long id) {
+        var p = requireReadableProject(user, id, false);
+        if (!canManage(user, p.myRole()))
+            throw new ApiException(HttpStatus.FORBIDDEN, "forbidden", "접근 권한이 없습니다.");
+    }
+
+    private static boolean canManage(CurrentUser user, String memberRole) {
+        return isOperator(user) || (user.role() == CurrentUser.Role.STUDENT && "LEADER".equals(memberRole));
+    }
+
+    private static boolean isOperator(CurrentUser user) {
+        return user.role() == CurrentUser.Role.ADMIN || user.role() == CurrentUser.Role.SUPER_ADMIN;
     }
 
     @Transactional
@@ -216,14 +239,14 @@ class ProjectService {
         return new ApiException(HttpStatus.CONFLICT, "invalid_invite", "유효하지 않은 초대 코드입니다.");
     }
 
-    private ProjectRow lockEditableProject(CurrentUser user, long id) {
+    ProjectRow lockEditableProject(CurrentUser user, long id) {
         var rows = jdbc.query("SELECT p.* FROM " + projects + " p WHERE p.id = ? FOR UPDATE",
                 (rs, row) -> new ProjectRow(rs.getLong("id"), rs.getString("name"), rs.getString("team_name"),
                         rs.getString("description"), rs.getObject("starts_on", LocalDate.class),
                         rs.getObject("ends_on", LocalDate.class), rs.getString("status"), rs.getString("visibility"),
                         null, rs.getTimestamp("archived_at") != null, rs.getTimestamp("created_at").toInstant()), id);
         if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "not_found", "프로젝트를 찾을 수 없습니다.");
-        boolean staff = user.role() == CurrentUser.Role.ADMIN || user.role() == CurrentUser.Role.SUPER_ADMIN;
+        boolean staff = isOperator(user);
         boolean leader = user.role() == CurrentUser.Role.STUDENT && !jdbc.query("SELECT role FROM " + members
                         + " WHERE project_id = ? AND user_id = ? AND role = 'LEADER' AND removed_at IS NULL FOR SHARE",
                 (rs, row) -> rs.getString("role"), id, user.id()).isEmpty();
@@ -234,9 +257,13 @@ class ProjectService {
     }
 
     private void auditOperator(CurrentUser user, String action, long id) {
-        if (user.role() == CurrentUser.Role.ADMIN || user.role() == CurrentUser.Role.SUPER_ADMIN) {
+        auditOperator(user, action, "project:" + id);
+    }
+
+    void auditOperator(CurrentUser user, String action, String target) {
+        if (isOperator(user)) {
             jdbc.update("INSERT INTO " + auditLogs + " (actor_user_id, action, target, at) VALUES (?, ?, ?, now())",
-                    user.id(), action, "project:" + id);
+                    user.id(), action, target);
         }
     }
 
@@ -286,7 +313,7 @@ class ProjectService {
                       LocalDate endsOn, String status, String visibility, String myRole, boolean archived,
                       Instant createdAt) {}
     record Member(long user_id, String name, String login, Long github_id, String role) {}
-    record Repo(long repo_id, String full_name, boolean is_private, boolean is_primary) {}
+    record Repo(long repo_id, String full_name, boolean is_private, boolean is_primary, String collect_status) {}
     record ProjectDetail(long id, String name, String team_name, String description, LocalDate starts_on,
                          LocalDate ends_on, String status, String visibility, String my_role, boolean archived,
                          boolean can_edit, Instant created_at, List<Member> members, List<Repo> repos) {}

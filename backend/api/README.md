@@ -16,6 +16,8 @@ Java 21과 PostgreSQL을 사용한다. 환경 변수를 설정한 뒤 `./gradlew
 
 GitHub 사용자 인증에는 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL` 환경 변수를 사용한다. 콜백 URL은 GitHub App에 등록된 주소와 같아야 하며 로컬 기본값은 `http://localhost:8080/auth/github/callback`이다. 사용자 토큰은 인증 중 사용자 정보와 GitHub App 설치 저장소 조회에만 사용한다. 설치 및 저장소 목록을 모두 조회한 후 접근 가능 목록을 갱신한다. 조회가 실패하면 로그인도 실패하고 기존 목록은 유지된다. 계정 테이블의 스키마는 `INGEST_SCHEMA`로 지정하며 기본값은 `public`이다. 로컬 compose의 API에 값을 전달하려면 `.env`에 설정한다. Client secret은 저장소에 올리지 않는다.
 
+`GITHUB_APP_INSTALL_URL`은 저장소 후보 API가 `install_url`로 반환하는 GitHub App 설치 주소다. 기본값은 `https://github.com/apps/reposcope-djusw/installations/new`이다. 다른 App을 사용하면 API 실행 환경, 로컬 compose의 `.env` 또는 배포 스크립트 실행 환경에 해당 App의 설치 주소를 지정한다.
+
 사용자 IP는 신뢰할 수 있는 프록시가 전달한 `CF-Connecting-IP`에서 읽는다. 운영 API는 Cloudflare Tunnel을 거치지 않은 외부 요청을 받지 않아야 한다.
 
 PostgreSQL 연결을 위해 다음 환경 변수를 실행 환경에 설정한다.
