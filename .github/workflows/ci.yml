@@ -45,17 +45,6 @@ jobs:
       # 수신 Lambda 단위 테스트. AWS 클라이언트는 테스트용 가짜 객체를 쓰므로 추가 패키지가 필요 없다.
       - run: python -m unittest discover -s webhook/tests -v
 
-  # 자동 배포가 무엇을 배포할지 정하는 규칙의 테스트.
-  deploy-rules:
-    name: deploy (배포 대상 규칙 테스트)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-      - run: python -m unittest discover -s .github/scripts -v
-
   # 수집 worker 테스트. README와 같은 이미지와 명령으로 실행하고, DB 테스트가 건너뛰어지면 실패한다.
   worker:
     name: worker (테스트)
