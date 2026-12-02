@@ -100,11 +100,12 @@ font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif;
 
 ### 상단바
 
-상단바는 연계 프로젝트(2026URP) 화면의 상단바와 같은 모양을 쓴다. 로고는 넣지 않고 서비스 이름 `RepoScope`만 표시한다.
+상단바 왼쪽에는 심볼과 워드마크로 구성된 RepoScope 로고를 표시한다. 로고를 누르면 역할에 해당하는 첫 화면으로 이동한다. 브라우저 탭 아이콘에는 RepoScope 심볼을 사용한다.
 
 | 항목 | 값 |
 |---|---|
 | 높이 | 최소 85px |
+| 로고 높이 | 32px, 700px 이하에서는 24px |
 | 배경, 아래 선 | `#ffffff`, `#e0e9f3` |
 | 메뉴 글자 | 12px, 700, `#60728b` |
 | 선택된 메뉴 | 글자 `#245bbc`, 배경 `#eaf2ff`, 둥글기 8px |
@@ -117,7 +118,7 @@ font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif;
 ### 본문
 
 - 최대 폭 1600px, 좌우 여백 32px이다. 700px 이하에서는 15px로 줄인다.
-- 본문 왼쪽 끝을 상단바의 서비스 이름과 맞춘다.
+- 본문 왼쪽 끝을 상단바의 로고 링크와 맞춘다.
 - 키보드 초점은 2px `#2157b0` 외곽선으로 표시한다.
 
 ## 6. 화면 유형

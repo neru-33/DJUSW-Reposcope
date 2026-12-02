@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router'
+import repoScopeLogo from '../assets/reposcope-logo.svg'
 import { homePath, roleLabels, safeNext } from '../auth/access'
 import { useAuth } from '../auth/context'
 import { menusFor } from '../auth/menus'
@@ -25,7 +26,7 @@ export function AppLayout() {
       <header className="header">
         <div className="header-inner">
           <Link className="brand" to={homePath(me)}>
-            RepoScope
+            <img src={repoScopeLogo} alt="RepoScope" width={514} height={120} />
           </Link>
 
           <nav className="navigation" aria-label="주 메뉴">
