@@ -29,10 +29,12 @@ class OperatorPasswordService {
     @Transactional
     public String change(OperatorLoginController.Pending pending, String sessionId, String currentPassword,
                          String newPassword, String newUsername) {
-        var accounts = jdbc.query("SELECT password_hash, must_change_password, temp_password_expires_at, totp_enabled_at IS NOT NULL, username "
+        var accounts = jdbc.query("SELECT password_hash, must_change_password, temp_password_expires_at, "
+                        + "totp_enabled_at IS NOT NULL, username, password_changed_at IS NULL "
                         + "FROM " + credentials + " WHERE user_id = ? AND disabled_at IS NULL "
                         + "AND (expires_at IS NULL OR expires_at > now()) FOR UPDATE",
-                (rs, row) -> new Account(rs.getString(1), rs.getBoolean(2), rs.getTimestamp(3), rs.getBoolean(4), rs.getString(5)), pending.userId());
+                (rs, row) -> new Account(rs.getString(1), rs.getBoolean(2), rs.getTimestamp(3), rs.getBoolean(4),
+                        rs.getString(5), rs.getBoolean(6)), pending.userId());
         if (accounts.isEmpty()) throw error(HttpStatus.UNAUTHORIZED, "unauthorized", "로그인이 필요합니다.");
         Account account = accounts.getFirst();
         // 먼저 계정을 잠근 뒤 세션을 확인하여 동시 변경 및 철회된 세션의 재사용을 막는다.
@@ -49,13 +51,16 @@ class OperatorPasswordService {
         if (temporary && (account.tempExpires() == null || !Instant.now().isBefore(account.tempExpires().toInstant())))
             throw error(HttpStatus.UNAUTHORIZED, "temp_password_expired", "임시 비밀번호가 만료되었습니다.");
         String username = null;
-        if (temporary) {
-            if (newUsername == null || newUsername.isBlank() || newUsername.length() > 255)
+        boolean hasNewUsername = newUsername != null && !newUsername.isBlank();
+        if (temporary && (account.firstPassword() || hasNewUsername)) {
+            if (!hasNewUsername || newUsername.length() > 255)
                 throw error(HttpStatus.BAD_REQUEST, "invalid_request", "새 ID를 확인하세요.");
             username = newUsername.strip().toLowerCase(Locale.ROOT);
+            if (username.length() > 255 || username.indexOf('\0') >= 0)
+                throw error(HttpStatus.BAD_REQUEST, "invalid_request", "새 ID를 확인하세요.");
             if (username.equals(account.username()))
                 throw error(HttpStatus.BAD_REQUEST, "invalid_request", "새 ID는 현재 ID와 달라야 합니다.");
-        } else if (newUsername != null && !newUsername.isBlank()) {
+        } else if (!temporary && hasNewUsername) {
             throw error(HttpStatus.BAD_REQUEST, "invalid_request", "ID는 임시 계정 설정에서만 변경할 수 있습니다.");
         }
         String nextStage = temporary ? (account.otpEnabled() ? "OTP" : "OTP_SETUP") : "ACTIVE";
@@ -63,7 +68,7 @@ class OperatorPasswordService {
             jdbc.update("UPDATE " + credentials + " SET username = COALESCE(?, username), password_hash = ?, "
                             + "must_change_password = false, temp_password_expires_at = NULL, password_changed_at = now() WHERE user_id = ?",
                     username, passwords.hash(newPassword), pending.userId());
-            if (temporary) jdbc.update("UPDATE " + users + " SET login = ? WHERE id = ?", username, pending.userId());
+            if (username != null) jdbc.update("UPDATE " + users + " SET login = ? WHERE id = ?", username, pending.userId());
             jdbc.update("DELETE FROM " + sessions + " WHERE user_id = ? AND id_hash <> ?", pending.userId(), OperatorSessionService.hash(sessionId));
             jdbc.update("UPDATE " + sessions + " SET stage = ?, last_seen_at = now() WHERE id_hash = ? AND user_id = ?",
                     nextStage, OperatorSessionService.hash(sessionId), pending.userId());
@@ -73,6 +78,7 @@ class OperatorPasswordService {
         return nextStage;
     }
 
-    private record Account(String passwordHash, boolean mustChange, Timestamp tempExpires, boolean otpEnabled, String username) {}
+    private record Account(String passwordHash, boolean mustChange, Timestamp tempExpires, boolean otpEnabled,
+                           String username, boolean firstPassword) {}
     private static ApiException error(HttpStatus status, String code, String message) { return new ApiException(status, code, message); }
 }

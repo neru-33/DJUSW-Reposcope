@@ -168,14 +168,14 @@ erDiagram
 
 ### `audit_logs`
 
-운영자의 프로젝트 관리 작업을 저장한다.
+운영자의 프로젝트 관리 작업과 운영자 계정 관리 작업을 저장한다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | `id` | `bigserial` | PK | |
 | `actor_user_id` | `bigint` | NOT NULL | 작업자 `users.id` 값 |
 | `action` | `text` | NOT NULL | 작업 코드 |
-| `target` | `text` | NOT NULL | 대상. 예: `project:12` |
+| `target` | `text` | NOT NULL | 대상 식별자. 프로젝트는 `project:12`, 운영자 계정은 `operator:21` 형식을 쓴다. |
 | `at` | `timestamptz` | NOT NULL | |
 
 ## 5. 수집 영역
