@@ -2,18 +2,9 @@
 
 수집 영역과 계정 영역 테이블을 만드는 SQL이다. worker가 시작할 때 적용한다. capstone 스키마는 API가 Flyway로 따로 적용한다([데이터 모델](../../docs/data-model.md) 9장).
 
-## 원본
+## 파일
 
-V1~V8은 `Onezero-GDGoC-DJU/2026URP`의 `backend/migrations/`를 파일 이름과 내용 그대로 가져왔다.
-
-| 항목 | 값 |
-|---|---|
-| 원본 경로 | `backend/migrations/V1__m1_init.sql` ~ `V8__operator_expiry.sql` |
-| 원본 커밋 | `4c778e6b3a81d343cb09adbeb2f24ddae43bcf8f` |
-| 계약 파일 | `docs/contracts/db-schema.sql` (V1~V8 적용 결과와 같다) |
-
-V9부터는 RepoScope에서 추가한 파일이다.
-계약 파일의 학번 6~12자리 설명과 V9의 제약은 당시 기준을 보존한 것이다. 현재 학번 규칙은 V12에서 정한 숫자 8자리다.
+V1~V8 적용 결과는 `Onezero-GDGoC-DJU/2026URP`의 계약 파일 `docs/contracts/db-schema.sql`과 같다. worker 테스트는 이 계약 파일(`backend/worker/tests/contract/db-schema.sql`)과 비교하고, V9 이후 파일을 이어서 적용해 확인한다. 계약 파일의 학번 6~12자리 설명과 V9의 제약은 당시 기준이다. 현재 학번 규칙은 V12에서 정한 숫자 8자리다.
 
 | 파일 | 내용 |
 |---|---|

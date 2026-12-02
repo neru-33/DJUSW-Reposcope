@@ -31,7 +31,7 @@ Terraform은 `src/`만 압축해 배포한다(`infra/envs/prod/main.tf`의 `lamb
 
 - 서명은 API Gateway가 넘겨준 원본 바이트로 검증한다.
 - S3 키는 `YYYY-MM-DD/<delivery_id>.json`이다. 원본 버킷의 보관 기간 규칙이 버킷 전체에 적용되므로 객체 태그를 붙이지 않는다.
-- SQS 메시지 형식은 `Onezero-GDGoC-DJU/2026URP`의 `docs/contracts/sqs-message.schema.json`과 같다. 다만 `event` 값에 `pull_request_review`를 더 쓴다([worker 원본 표](../backend/worker/README.md#원본)).
+- SQS 메시지 형식은 `Onezero-GDGoC-DJU/2026URP`의 `docs/contracts/sqs-message.schema.json`과 같다. 다만 `event` 값에 `pull_request_review`를 더 쓴다([worker 메시지 형식](../backend/worker/README.md#메시지-형식)).
 - 큐로 넘기는 이벤트(`QUEUED_EVENTS`)는 worker가 처리하는 이벤트와 같아야 한다.
 - 비밀값은 Parameter Store에서 읽고 5분 동안 메모리에 둔다.
 - Lambda 제한 시간은 GitHub가 응답을 기다리는 시간과 같은 10초다.
@@ -65,15 +65,3 @@ WEBHOOK_SECRET=<LOCAL_WEBHOOK_SECRET 값> python webhook/tools/send_test_webhook
 ```
 
 `--event`로 이벤트 이름을, `--delivery`로 delivery ID를 지정한다. 같은 delivery ID로 두 번 보내면 중복 처리를 시험할 수 있다. `--bad-signature`는 틀린 서명으로 보낸다.
-
-## 원본
-
-`Onezero-GDGoC-DJU/2026URP` 커밋 `b183540e9440667278a23268975fddebb40b9515`에서 가져왔다.
-
-| RepoScope 경로 | 원본 경로 | 변경 |
-|---|---|---|
-| `src/handler.py` | `lambda/ingest/src/handler.py` | S3 객체 태그 제거, 목록 이름을 `QUEUED_EVENTS`로 변경 |
-| `tests/test_handler.py` | `lambda/ingest/tests/test_handler.py` | 위 변경에 맞춘 테스트 추가, 자원 이름을 RepoScope 값으로 변경 |
-| `local/server.py` | `compose/local/ingest/server.py` | 핸들러 경로 변경 |
-| `local/Dockerfile` | `compose/local/ingest/Dockerfile` | moto 초기화는 `moto-init` 서비스가 하므로 제거, 실행 사용자 분리 |
-| `tools/send_test_webhook.py` | `lambda/ingest/tools/send_test_webhook.py` | 비밀값을 환경 변수로 받음, `--bad-signature` 추가 |
