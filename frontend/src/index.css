@@ -499,7 +499,7 @@ a.project-card:hover {
   font-weight: 600;
 }
 
-/* V-19 줄 목록과 왼쪽 필터(폭 200px). 기준: docs/ui-guide.md 6장 */
+/* V-15, V-19 줄 목록과 왼쪽 필터(폭 200px). 기준: docs/ui-guide.md 6장 */
 .explore-layout {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
@@ -969,6 +969,129 @@ a.repo-chip:hover {
     margin-top: 0;
     padding-top: 0;
     border-top: 0;
+  }
+}
+
+.admin-project-row .row-title {
+  flex-wrap: wrap;
+}
+
+.admin-project-row .row-main {
+  overflow-wrap: anywhere;
+}
+
+.admin-project-row .row-last {
+  display: flex;
+}
+
+.admin-project-layout input[type='search']::placeholder {
+  color: #5a6b82;
+}
+
+.admin-users-table {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.admin-users-label {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .explore-row.admin-project-row {
+    grid-template-columns: minmax(0, 1fr) 100px 132px 88px;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-project-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .admin-project-layout > aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .admin-project-layout .facet + .facet {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-project-layout > aside {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .admin-project-phases {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .explore-row.admin-project-row {
+    grid-template-columns: minmax(0, 1fr) 88px;
+    gap: 12px 20px;
+    padding: 16px;
+  }
+
+  .admin-project-row .row-main {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+
+  .admin-project-row .row-last {
+    grid-area: 2 / 2;
+  }
+
+  .admin-project-row .row-activity {
+    grid-column: 1 / -1;
+  }
+
+  .admin-users-table,
+  .admin-users-table tbody {
+    display: block;
+  }
+
+  .admin-users-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .admin-users-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+    padding: 16px;
+    border: 0;
+  }
+
+  .admin-users-table tbody tr + tr {
+    border-top: 1px solid #e8edf3;
+  }
+
+  .admin-users-table td {
+    display: block;
+    padding: 0;
+  }
+
+  .admin-users-label {
+    display: block;
+    color: #5a6b82;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .admin-user-actions {
+    grid-column: 1 / -1;
   }
 }
 
