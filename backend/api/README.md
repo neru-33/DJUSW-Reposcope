@@ -70,6 +70,10 @@ Spring Security는 `/api/health`, `/api/version`, GitHub 로그인 시작·콜�
 
 공개 목록의 최근 활동은 연결된 저장소의 활동 시각을 기준으로 한다. 연결이 해제된 저장소의 활동은 해제 시각 이전까지만 포함한다. 최근 16주 활동 수는 통계 API 구현 전까지 빈 배열이다.
 
+## 진행 상태 API
+
+팀장과 운영자는 `POST /api/projects/{id}/status`로 진행 상태를 바꾸고, 공개 조회 권한이 있으면 `GET /api/projects/{id}/status-history`로 이력을 본다. 프로젝트를 등록할 때도 이력 한 건을 남긴다. 요청·응답은 `docs/api-spec.md` 5장을 따른다.
+
 ## 팀원과 초대 API
 
 `GET /api/projects/{id}/members`는 참여 중인 팀원 목록을 반환하며 팀원, 교수, 운영자만 조회할 수 있다. 공개 프로젝트의 개요에는 팀원 기본 정보가 포함되지만, 학번이 포함된 팀원 목록은 다른 팀 학생에게 제공하지 않는다.

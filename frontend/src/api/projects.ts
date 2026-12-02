@@ -42,6 +42,16 @@ export interface TeamMember {
   joined_at: string
 }
 
+/** 진행 상태 이력 항목. 기준: docs/api-spec.md 5장 */
+export interface StatusChange {
+  id: number
+  from_status: ProjectStatus | null
+  to_status: ProjectStatus
+  changed_by_name: string | null
+  memo: string | null
+  changed_at: string
+}
+
 export interface ProjectInvite {
   code: string
   expires_at: string
@@ -152,6 +162,10 @@ export const projectsApi = {
     api.patch<Deliverable>(`/api/projects/${id}/deliverables/${deliverableId}`, changes),
   deleteDeliverable: (id: number, deliverableId: number) =>
     api.delete<void>(`/api/projects/${id}/deliverables/${deliverableId}`),
+  changeStatus: (id: number, status: ProjectStatus, memo: string) =>
+    api.post<void>(`/api/projects/${id}/status`, { status, memo: memo.trim() || null }),
+  statusHistory: (id: number, page: number, signal?: AbortSignal) =>
+    api.get<ListResponse<StatusChange>>(`/api/projects/${id}/status-history`, { page, size: 50 }, signal),
   members: (id: number, page: number, signal?: AbortSignal) =>
     api.get<ListResponse<TeamMember>>(`/api/projects/${id}/members`, { page, size: 50 }, signal),
   issueInvite: (id: number) => api.post<ProjectInvite>(`/api/projects/${id}/invites`),

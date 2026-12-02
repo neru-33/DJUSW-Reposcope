@@ -19,6 +19,7 @@ import tools.jackson.databind.JsonNode;
 
 @Service
 class ProjectService {
+    private static final Set<String> STATUSES = Set.of("PLANNING", "DEVELOPMENT", "VERIFICATION", "DONE");
     private final JdbcTemplate jdbc;
     private final GithubUserRepository users;
     private final String projects;
@@ -29,6 +30,7 @@ class ProjectService {
     private final String backfillJobs;
     private final String auditLogs;
     private final String invites;
+    private final String statusHistory;
 
     ProjectService(JdbcTemplate jdbc, GithubUserRepository users,
                    @Value("${spring.flyway.default-schema}") String schema,
@@ -47,6 +49,7 @@ class ProjectService {
         this.backfillJobs = "\"" + ingestSchema + "\".backfill_jobs";
         this.auditLogs = "\"" + schema + "\".audit_logs";
         this.invites = "\"" + schema + "\".project_invites";
+        this.statusHistory = "\"" + schema + "\".project_status_history";
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -116,6 +119,7 @@ class ProjectService {
                 visibility, user.id());
         jdbc.update("INSERT INTO " + members + " (project_id, user_id, role) VALUES (?, ?, 'LEADER')",
                 project.id(), user.id());
+        recordStatus(project.id(), null, project.status(), user.id(), null);
         return new ProjectDetail(project.id(), request.name(), request.team_name(), request.description(),
                 request.starts_on(), request.ends_on(), project.status(), visibility, "LEADER", false, true,
                 project.createdAt(), List.of(new Member(user.id(), profile.name(), profile.login(),
@@ -148,6 +152,48 @@ class ProjectService {
         lockEditableProject(user, id);
         jdbc.update("UPDATE " + projects + " SET archived_at = now(), updated_at = now() WHERE id = ?", id);
         auditOperator(user, "PROJECT_ARCHIVE", id);
+    }
+
+    @Transactional
+    public void changeStatus(CurrentUser user, long id, Map<String, JsonNode> fields) {
+        var current = lockEditableProject(user, id);
+        if (fields == null || !Set.of("status", "memo").containsAll(fields.keySet())) throw invalidStatus();
+        JsonNode value = fields.get("status");
+        if (value == null || !value.isTextual() || !STATUSES.contains(value.asString())) throw invalidStatus();
+        String status = value.asString();
+        if (status.equals(current.status())) throw invalidStatus();
+        JsonNode memoValue = fields.get("memo");
+        if (memoValue != null && !memoValue.isNull() && !memoValue.isTextual()) throw invalidStatus();
+        String memo = memoValue == null || memoValue.isNull() || memoValue.asString().isBlank()
+                ? null : memoValue.asString().strip();
+        if (length(memo) > 500) throw invalidStatus();
+        jdbc.update("UPDATE " + projects + " SET status = ?, updated_at = now() WHERE id = ?", status, id);
+        recordStatus(id, current.status(), status, user.id(), memo);
+        auditOperator(user, "PROJECT_STATUS_CHANGE", id);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public StatusHistoryPage statusHistory(CurrentUser user, long id, int page, int size) {
+        if (page < 1 || size < 1 || size > 50)
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_request", "조회 조건을 확인하세요.");
+        requireReadableProject(user, id, true);
+        long total = jdbc.queryForObject("SELECT count(*) FROM " + statusHistory + " WHERE project_id = ?", Long.class, id);
+        var items = jdbc.query("SELECT h.id, h.from_status, h.to_status, COALESCE(u.name, u.login) AS changed_by_name,"
+                        + " h.memo, h.changed_at FROM " + statusHistory + " h LEFT JOIN " + accountUsers
+                        + " u ON u.id = h.changed_by WHERE h.project_id = ? ORDER BY h.changed_at DESC, h.id DESC LIMIT ? OFFSET ?",
+                (rs, row) -> new StatusChange(rs.getLong("id"), rs.getString("from_status"), rs.getString("to_status"),
+                        rs.getString("changed_by_name"), rs.getString("memo"), rs.getTimestamp("changed_at").toInstant()),
+                id, size, ((long) page - 1) * size);
+        return new StatusHistoryPage(items, page, size, total);
+    }
+
+    private void recordStatus(long id, String from, String to, long userId, String memo) {
+        jdbc.update("INSERT INTO " + statusHistory + " (project_id, from_status, to_status, changed_by, memo, changed_at)"
+                + " VALUES (?, ?, ?, ?, ?, clock_timestamp())", id, from, to, userId, memo);
+    }
+
+    private static ApiException invalidStatus() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "invalid_request", "진행 상태와 메모를 확인하세요.");
     }
 
     @Transactional
@@ -306,6 +352,9 @@ class ProjectService {
     }
 
     record CreatedProject(long id, String status, Instant createdAt) {}
+    record StatusChange(long id, String from_status, String to_status, String changed_by_name, String memo,
+                        Instant changed_at) {}
+    record StatusHistoryPage(List<StatusChange> items, int page, int size, long total) {}
     record Invite(String code, Instant expires_at) {}
     record InviteAccepted(long project_id) {}
     record MemberRole(long user_id, String role) {}

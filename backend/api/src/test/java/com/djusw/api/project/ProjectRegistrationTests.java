@@ -36,6 +36,8 @@ class ProjectRegistrationTests {
     void setUp() {
         jdbc.update("DELETE FROM capstone.project_members WHERE project_id IN "
                 + "(SELECT id FROM capstone.projects WHERE created_by IN (SELECT id FROM public.users WHERE github_id = ?))", GITHUB_ID);
+        jdbc.update("DELETE FROM capstone.project_status_history WHERE project_id IN "
+                + "(SELECT id FROM capstone.projects WHERE created_by IN (SELECT id FROM public.users WHERE github_id = ?))", GITHUB_ID);
         jdbc.update("DELETE FROM capstone.projects WHERE created_by IN (SELECT id FROM public.users WHERE github_id = ?)", GITHUB_ID);
         jdbc.update("DELETE FROM public.users WHERE github_id = ?", GITHUB_ID);
         userId = jdbc.queryForObject("INSERT INTO public.users (github_id, login, name, role) "
@@ -62,6 +64,9 @@ class ProjectRegistrationTests {
                 .andExpect(jsonPath("$.repos").isEmpty());
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM capstone.projects p JOIN capstone.project_members m "
                 + "ON m.project_id = p.id WHERE p.created_by = ? AND m.user_id = ? AND m.role = 'LEADER'", Integer.class, userId, userId));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM capstone.project_status_history h JOIN capstone.projects p "
+                + "ON p.id = h.project_id WHERE p.created_by = ? AND h.changed_by = ? AND h.from_status IS NULL "
+                + "AND h.to_status = 'PLANNING'", Integer.class, userId, userId));
     }
 
     @Test
