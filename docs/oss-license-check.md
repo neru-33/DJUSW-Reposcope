@@ -31,6 +31,8 @@
 | Vitest | 5.1.0 | [npm](https://www.npmjs.com/package/vitest/v/5.1.0) | MIT | 테스트 | 개발 도구. 빌드 결과에 포함되지 않음 |
 | oxlint | 1.92.0 | [npm](https://www.npmjs.com/package/oxlint/v/1.92.0) | MIT | 코드 검사 | 개발 도구. 빌드 결과에 포함되지 않음 |
 | Mantine (`@mantine/core`, `@mantine/hooks`, `@mantine/notifications`, `@mantine/dates`) | 9.8.1 | [npm](https://www.npmjs.com/package/@mantine/core/v/9.8.1) | MIT | 화면 부품, 테마, 알림, 날짜 입력 | 공개 가능. 배포 시 라이선스 고지 유지 |
+| @mantine/charts | 9.8.1 | [npm](https://www.npmjs.com/package/@mantine/charts/v/9.8.1) | MIT | 주간 활동 추이 차트 표시 | 공개 가능. 배포 시 라이선스 고지 유지 |
+| Recharts (`recharts`) | 3.11.3 | [npm](https://www.npmjs.com/package/recharts/v/3.11.3) | MIT | 주간 활동 추이 차트 렌더링 | 공개 가능. 배포 시 라이선스 고지 유지 |
 | Day.js | 1.11.23 | [npm](https://www.npmjs.com/package/dayjs/v/1.11.23) | MIT | 날짜 입력의 날짜 처리 | 공개 가능. 배포 시 라이선스 고지 유지 |
 | react-markdown | 10.1.0 | [npm](https://www.npmjs.com/package/react-markdown/v/10.1.0) | MIT | README Markdown 표시 | 공개 가능. 배포 시 라이선스 고지 유지 |
 | remark-gfm | 4.0.1 | [npm](https://www.npmjs.com/package/remark-gfm/v/4.0.1) | MIT | README의 표, 체크 목록 표시 | 공개 가능. 배포 시 라이선스 고지 유지 |
@@ -52,7 +54,7 @@
 - `postgres:17-alpine`, `python:3.13-slim`은 변경 가능한 태그이므로 이미지를 다시 받으면 세부 버전이 달라질 수 있다.
 - worker의 Python 의존성 버전은 `backend/worker/requirements.txt` 기준이다. `boto3`의 `botocore`, `PyJWT[crypto]`의 `cryptography` 등 간접 의존성은 배포 전에 추가 확인한다.
 - 프런트엔드 버전은 `frontend/package-lock.json` 기준이다. 의존성을 바꾸면 다시 확인한다.
-- 프런트엔드 런타임 의존성은 간접 의존성을 포함해 159개다. MIT 149개, ISC 3개, Pretendard(OFL-1.1), `react-transition-group`(BSD-3-Clause), `tslib`(0BSD), `type-fest`(MIT 또는 CC0-1.0), `devlop`(BSD-2-Clause) 각 1개다. 의존성을 바꾸면 `npm ls --omit=dev --all`로 다시 확인한다.
+- 프런트엔드 런타임 의존성은 간접 의존성을 포함해 197개다. MIT 176개, ISC 14개, BSD-3-Clause 2개이며, OFL-1.1, 0BSD, BSD-2-Clause, MIT 또는 CC0-1.0, MIT·ISC·BSD-3-Clause 복합 라이선스는 각 1개다. 의존성을 바꾸면 `npm ls --omit=dev --all`로 다시 확인한다.
 - 개발 의존성 중 `lightningcss`는 MPL-2.0이다. Vite가 CSS를 처리할 때 쓰는 개발 도구이고, 빌드 결과에 포함되지 않으며 소스를 수정하지 않는다.
 
 ## 공개 제한 검토
