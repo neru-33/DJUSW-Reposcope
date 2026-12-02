@@ -53,11 +53,9 @@ GitHub App Webhook → API Gateway → Lambda → S3 원본 + SQS(+DLQ) → work
 - 결정 기록(`docs/decisions/`)에는 결정과 함께 배경과 제외한 대안을 쓴다. 논의 경위와 대화 내용은 쓰지 않는다.
 - 문서는 한국어로 쓴다.
 
-## 연계 프로젝트
+## 스키마 계약
 
-수집 기능은 `Onezero-GDGoC-DJU/2026URP`의 구현을 가능한 범위에서 재사용한다.
+SQS 메시지 형식과 수집·계정 테이블은 `Onezero-GDGoC-DJU/2026URP`의 계약을 따른다.
 
 - 메시지 형식은 그 저장소의 `docs/contracts/sqs-message.schema.json`, 수집 테이블은 `docs/contracts/db-schema.sql`과 같아야 한다.
 - 형식이나 저장 규칙을 바꿔야 하면 구현하기 전에 사용자에게 알린다.
-- 가져온 코드의 원본 경로와 커밋을 PR 본문에 적는다.
-- 자원 이름과 Parameter Store 경로는 RepoScope 값으로 바꾼다.

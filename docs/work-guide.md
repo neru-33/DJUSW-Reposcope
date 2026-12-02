@@ -42,69 +42,56 @@
 
 ## 4. 영역별 참고 위치
 
-연계 프로젝트 저장소는 `Onezero-GDGoC-DJU/2026URP`다. 팀원 모두 읽기 권한이 있다. 아래 표의 연계 프로젝트 경로는 이 저장소 기준이다.
-
 ### 수집
 
-| 작업                | 우리 문서                               | 연계 프로젝트 참고                                                         |
-| ------------------- | --------------------------------------- | -------------------------------------------------------------------------- |
-| T-10 수신 Lambda    | 기능 명세 S-1                           | `lambda/ingest/`                                                           |
-| T-11 worker         | 기능 명세 S-2, 데이터 모델 5장          | `backend/worker/`의 `events.py`, `activities.py`, `message.py`, `queue.py` |
-| T-12 로컬 시험      | 기능 명세 S-1, S-2                      | `fixtures/github/`, `compose/local/`, `backend/worker/tests/`              |
-| T-22 과거 기록      | 기능 명세 S-3                           | `backend/worker/backfill.py`, `backend/worker/github.py`                   |
-| T-23 리뷰·병합 시각 | 기능 명세 S-2, 데이터 모델 `activities` | `backend/worker/activities.py`                                             |
-| T-60 누락 복구      | 기능 명세 S-3                           | `backend/worker/backfill.py`                                               |
+| 작업 | 우리 문서 |
+| --- | --- |
+| T-10 수신 Lambda | 기능 명세 S-1 |
+| T-11 worker | 기능 명세 S-2, 데이터 모델 5장 |
+| T-12 로컬 시험 | 기능 명세 S-1, S-2 |
+| T-22 과거 기록 | 기능 명세 S-3 |
+| T-23 리뷰·병합 시각 | 기능 명세 S-2, 데이터 모델 `activities` |
+| T-60 누락 복구 | 기능 명세 S-3 |
 
-메시지 형식과 테이블 정의의 기준은 연계 프로젝트의 `docs/contracts/sqs-message.schema.json`, `docs/contracts/db-schema.sql`이다. 컨테이너 환경 변수와 권한 경계는 `docs/contracts/runtime.md`를 따른다.
+메시지 형식과 테이블 정의의 기준은 `Onezero-GDGoC-DJU/2026URP`의 `docs/contracts/sqs-message.schema.json`, `docs/contracts/db-schema.sql`이다. RepoScope에서 더한 내용은 [worker 메시지 형식](../backend/worker/README.md#메시지-형식)과 `backend/migrations/`의 V9 이후 파일에 있다.
 
 ### 인프라
 
-| 작업                | 우리 문서          | 연계 프로젝트 참고                                                                                 |
-| ------------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
-| T-03 로컬 실행 환경 | 작업 계획 3장      | `compose/local/compose.yml`, `compose/local/README.md`                                             |
-| T-05 CI             | 기여 규칙          | `.github/workflows/ci.yml`                                                                         |
-| T-06 GitHub App     | 기능 명세 S-1, R-1 | `docs/runbook/github-app.md`                                                                       |
-| T-09 AWS 자원       | 작업 계획 3장      | `infra/modules/`의 `network`, `data`, `ingest`, `secrets`, `cost`, `infra/bootstrap/`              |
-| T-49 배포           | 작업 계획 3장      | `infra/envs/prod/`, `infra/modules/app/`, `docs/runbook/deploy.md`, `.github/workflows/images.yml` |
+| 작업 | 우리 문서 |
+| --- | --- |
+| T-03 로컬 실행 환경 | 작업 계획 3장 |
+| T-05 CI | 기여 규칙 |
+| T-06 GitHub App | 기능 명세 S-1, R-1 |
+| T-09 AWS 자원 | 작업 계획 3장 |
+| T-49 배포 | 작업 계획 3장 |
 
-설계 판단의 이유는 [결정 기록](decisions/)에 있다. 연계 프로젝트에서 가져온 구성의 이유는 연계 프로젝트의 `docs/decisions/`에 있다.
+설계 판단의 이유는 [결정 기록](decisions/)에 있다.
 
 ### 백엔드
 
-| 작업                    | 우리 문서                                           | 연계 프로젝트 참고                                                 |
-| ----------------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
-| T-01 Spring 초기화      | API 명세 2장                                        | 없음                                                               |
-| T-04 DB 마이그레이션    | 데이터 모델 전체                                    | `backend/migrations/`                                              |
-| T-13 공통 인증·권한     | 기능 명세 3장, API 명세 1장                         | `backend/api/app.py`의 `current_user`, `check_csrf`, `error`       |
-| T-20 학생 로그인        | 기능 명세 R-1, API 명세 3장                         | `backend/api/auth.py`, `backend/api/app.py`의 `/auth/github/*`     |
-| T-24 운영자 로그인      | 기능 명세 R-2, API 명세 4장                         | `backend/api/operators.py`, `backend/api/app.py`의 `/auth/admin/*` |
-| T-30~T-35 프로젝트 기능 | 기능 명세 R-3~R-6, API 명세 5~7장                   | 없음                                                               |
-| T-40~T-44 GitHub 연동   | 기능 명세 R-7~R-9, API 명세 8~10장, 데이터 모델 8장 | `backend/api/app.py`의 `/api/my/repos`                             |
-| T-47, T-48 운영 기능    | 기능 명세 R-2, R-10, API 명세 11~12장               | `backend/api/app.py`의 `/api/admin/*`                              |
-
-연계 프로젝트의 API는 Python으로 작성되어 있다. 동작과 보안 처리를 참고하고, RepoScope API는 Spring으로 구현한다.
+| 작업 | 우리 문서 |
+| --- | --- |
+| T-01 Spring 초기화 | API 명세 2장 |
+| T-04 DB 마이그레이션 | 데이터 모델 전체 |
+| T-13 공통 인증·권한 | 기능 명세 3장, API 명세 1장 |
+| T-20 학생 로그인 | 기능 명세 R-1, API 명세 3장 |
+| T-24 운영자 로그인 | 기능 명세 R-2, API 명세 4장 |
+| T-30~T-35 프로젝트 기능 | 기능 명세 R-3~R-6, API 명세 5~7장 |
+| T-40~T-44 GitHub 연동 | 기능 명세 R-7~R-9, API 명세 8~10장, 데이터 모델 8장 |
+| T-47, T-48 운영 기능 | 기능 명세 R-2, R-10, API 명세 11~12장 |
 
 ### 프런트엔드
 
-| 작업               | 우리 문서                         | 연계 프로젝트 참고                     |
-| ------------------ | --------------------------------- | -------------------------------------- |
-| T-02 React 초기화  | 화면 흐름 1장, API 명세 1장       | `web/package.json`, `web/src/api.js`   |
-| T-07 화면 기준     | 화면 흐름 1장                     | `web/src/App.css`, `web/src/index.css` |
-| T-08 공통 레이아웃 | 화면 흐름 3장, 6장, 화면 기준 5~8장 | `web/src/App.jsx`의 상단바           |
-| 화면 작업          | 화면 흐름 5장, 화면 기준 6~7장, API 명세의 해당 절 | 없음                  |
+| 작업 | 우리 문서 |
+| --- | --- |
+| T-02 React 초기화 | 화면 흐름 1장, API 명세 1장 |
+| T-07 화면 기준 | 화면 흐름 1장 |
+| T-08 공통 레이아웃 | 화면 흐름 3장, 6장, 화면 기준 5~8장 |
+| 화면 작업 | 화면 흐름 5장, 화면 기준 6~7장, API 명세의 해당 절 |
 
 화면은 API 명세의 예시 응답으로 먼저 만들고, API가 나오면 연결한다.
 
-## 5. 연계 프로젝트 코드를 가져올 때
-
-- 가져온 파일과 원본 경로, 원본 커밋을 PR 본문에 적는다.
-- `student-github-dashboard`로 시작하는 자원 이름과 Parameter Store 경로는 RepoScope 값으로 바꾼다.
-- 비밀값, 로컬 `.env` 값, 키 파일은 가져오지 않는다.
-- 메시지 형식, 테이블 정의, 저장 규칙은 바꾸지 않는다. 바꿔야 하면 먼저 팀장에게 알린다. 두 프로젝트가 같은 형식을 써야 하기 때문이다.
-- 가져온 코드가 우리 문서와 다르면 우리 문서를 기준으로 고치고, 다른 점을 PR 본문에 적는다.
-- 사용한 외부 오픈소스는 `docs/oss-license-check.md`에 기록한다.
-
-## 6. AI 도구 사용
+## 5. AI 도구 사용
 
 AI 도구는 저장소 루트의 `AGENTS.md`를 읽도록 하면 기본 규칙을 따른다. 작업을 맡길 때는 참고할 문서를 직접 알려 준다. 문서가 많아 AI가 필요한 절을 놓치기 쉽기 때문이다.
 
@@ -114,8 +101,7 @@ AI 도구는 저장소 루트의 `AGENTS.md`를 읽도록 하면 기본 규칙�
 이슈 #20을 구현해 줘.
 - 작업: T-10 Webhook 수신 Lambda 구성
 - 기준: docs/feature-spec.md의 S-1, docs/work-plan.md 3장
-- 참고 코드: Onezero-GDGoC-DJU/2026URP의 lambda/ingest/
-- 지킬 것: 메시지 형식은 연계 프로젝트의 docs/contracts/sqs-message.schema.json과 같게
+- 지킬 것: 메시지 형식은 2026URP의 docs/contracts/sqs-message.schema.json과 같게
 - 완료 조건: 이슈 #20의 체크 항목
 먼저 구현 계획을 보여 주고, 내가 확인한 뒤 코드를 작성해 줘.
 ```
@@ -128,7 +114,7 @@ AI 도구는 저장소 루트의 `AGENTS.md`를 읽도록 하면 기본 규칙�
 - 문서와 주석에 AI와 나눈 대화 내용이 남지 않았는지 확인한다. 결과물에는 최종 내용만 쓰고, 바꾼 이유는 PR 본문에 적는다.
 - 이해하지 못한 코드는 병합하지 않는다. 리뷰에서 설명할 수 있어야 한다.
 
-## 7. 막혔을 때
+## 6. 막혔을 때
 
 - 1시간 이상 막히면 이슈에 시도한 내용과 막힌 지점을 적고 팀 채널에 알린다.
 - 기준 문서끼리 맞지 않거나 문서에 없는 결정이 필요하면 이슈에 적고 팀장에게 묻는다.

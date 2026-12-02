@@ -8,29 +8,18 @@ SQS <접두어>-events → worker → S3 <접두어>-raw-events (원본) → Pos
 GitHub API → worker 과거 기록 스레드 → PostgreSQL (큐를 거치지 않는다)
 ```
 
-## 원본
+## 메시지 형식
 
-`Onezero-GDGoC-DJU/2026URP` 커밋 `4c778e6b3a81d343cb09adbeb2f24ddae43bcf8f`에서 가져왔다. 메시지 형식은 그 저장소의 `docs/contracts/sqs-message.schema.json`, 테이블은 `docs/contracts/db-schema.sql`과 같다.
+SQS 메시지는 `Onezero-GDGoC-DJU/2026URP`의 계약 `docs/contracts/sqs-message.schema.json`을 따르고, `event` 값에 `pull_request_review`를 더 쓴다. `message.py`가 읽고, 수신 Lambda(`webhook/`)가 같은 형식으로 보낸다.
 
-| RepoScope 경로 | 원본 경로 | 변경 |
-|---|---|---|
-| `queue.py`, `log.py`, `__init__.py`, `requirements.txt`, `Dockerfile` | `backend/worker/` 같은 이름 | 없음 |
-| `message.py` | `backend/worker/message.py` | 메시지 `event` 값에 `pull_request_review` 추가. 원본 계약 `docs/contracts/sqs-message.schema.json`의 `event` 값에는 없다 |
-| `events.py` | `backend/worker/events.py` | `pull_request_review`를 활동 처리로 넘김, 기본 브랜치 push 뒤 README 다시 가져오기, 설치에서 빠진 저장소의 README 삭제와 과거 기록 작업 `SKIPPED` 처리 |
-| `activities.py` | `backend/worker/activities.py` | 리뷰 저장, `parent_ref`·`merged_at` 저장, 리뷰의 `dismissed`를 최종 상태로 처리, REST 리뷰 변환(`rest_review_row`) 추가 |
-| `backfill.py` | `backend/worker/backfill.py` | 리뷰(가장 최근 PR 500개)와 README 가져오기·재시도 추가, 저장소 전체 선택 설치는 README만 가져옴, 작업 결과는 `PENDING`인 작업에만 기록 |
-| `tests/test_queue.py` | `backend/worker/tests/test_queue.py` | 없음 |
-| `tests/test_github.py` | `backend/worker/tests/test_github.py` | 조건부 요청 테스트 추가 |
-| `tests/fixtures/github/*.json` | `fixtures/github/*.json` | 없음. `pull_request_review.*.json`은 RepoScope에서 추가 |
-| `tests/contract/db-schema.sql` | `docs/contracts/db-schema.sql` | 없음 |
-| `__main__.py` | `backend/worker/__main__.py` | 시작 시 `INGEST_SCHEMA` 스키마 생성 |
-| `config.py` | `backend/worker/config.py` | `INGEST_SCHEMA` 추가 |
-| `db.py` | `backend/worker/db.py` | 접속 `search_path`를 `INGEST_SCHEMA`로 지정, `ensure_schema` 추가(스키마가 없을 때만 생성) |
-| `github.py` | `backend/worker/github.py` | `User-Agent`를 `reposcope-worker`로 변경, ETag 조건부 요청(`conditional_get`) 추가 |
-| `tests/test_config.py` | `backend/worker/tests/test_config.py` | `INGEST_SCHEMA` 테스트 추가 |
-| `tests/test_database.py` | `backend/worker/tests/test_database.py` | 계약 비교에 V9, V10 포함(컬럼·제약·인덱스), 스키마 분리 테스트 추가, 리뷰·병합 시각 테스트 추가, 과거 기록 테스트에 리뷰·README·전체 선택·재추가·읽는 중 제거 경우 추가, README 테스트(재시도, 늦게 도착한 제거 이벤트 포함) 추가 |
-
-`readme.py`는 RepoScope에서 추가했다.
+| 필드 | 값 |
+|---|---|
+| `schema_version` | `1` |
+| `source` | `webhook`, `reconcile`, `backfill` |
+| `event` | `installation`, `installation_repositories`, `push`, `pull_request`, `pull_request_review`, `issues` |
+| `delivery_id` | GitHub delivery ID |
+| `s3_key` | `YYYY-MM-DD/<delivery_id>.json` |
+| `received_at` | 받은 시각 |
 
 ## 처리 규칙
 
