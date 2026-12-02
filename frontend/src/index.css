@@ -1,4 +1,4 @@
-/* 화면 틀. 상단바는 연계 프로젝트(2026URP) 화면의 상단바와 같은 모양이다. 기준: docs/ui-guide.md 5장 */
+/* 화면 틀. 기준: docs/ui-guide.md 5장 */
 
 .app {
   display: flex;
@@ -26,11 +26,12 @@
 
 .brand {
   flex-shrink: 0;
-  color: #1d3e68;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-decoration: none;
+}
+
+.brand img {
+  display: block;
+  width: auto;
+  height: 32px;
 }
 
 .navigation {
@@ -1199,8 +1200,8 @@ a.repo-chip:hover {
     gap: 10px;
   }
 
-  .brand {
-    font-size: 17px;
+  .brand img {
+    height: 24px;
   }
 
   .navigation {

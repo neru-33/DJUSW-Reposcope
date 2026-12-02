@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120.0 120.0" width="120" height="120" role="img" aria-label="RepoScope">
+<title>RepoScope</title>
+<g transform="translate(0 0)">
+  <path d="M12.0 80L60 56.0L108.0 80L60 104.0Z" fill="#ddd6fe"/>
+  <path d="M12.0 60L60 36.0L108.0 60L60 84.0Z" fill="#a78bfa"/>
+  <path d="M12.0 40L60 16.0L108.0 40L60 64.0Z" fill="#6d3ae6"/>
+  <path d="M37 40Q60 25 83 40Q60 55 37 40Z" fill="#ffffff"/>
+  <circle cx="60" cy="40" r="7.5" fill="#2e1065"/>
+  <circle cx="62.8" cy="37.2" r="2.2" fill="#ffffff"/>
+</g>
+</svg>
