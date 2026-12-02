@@ -32,6 +32,21 @@ export interface ProjectMember {
   role: ProjectRole
 }
 
+/** 팀원 목록 항목. 기준: docs/api-spec.md 6장 */
+export interface TeamMember {
+  user_id: number
+  name: string
+  student_id: string
+  login: string
+  role: ProjectRole
+  joined_at: string
+}
+
+export interface ProjectInvite {
+  code: string
+  expires_at: string
+}
+
 export interface ProjectRepo {
   repo_id: number
   full_name: string
@@ -103,6 +118,13 @@ export const projectsApi = {
   readme: (id: string, signal?: AbortSignal) => api.get<Readme>(`/api/projects/${id}/readme`, undefined, signal),
   deliverables: (id: string, signal?: AbortSignal) =>
     api.get<ListResponse<Deliverable>>(`/api/projects/${id}/deliverables`, { size: 50 }, signal),
+  members: (id: number, page: number, signal?: AbortSignal) =>
+    api.get<ListResponse<TeamMember>>(`/api/projects/${id}/members`, { page, size: 50 }, signal),
+  issueInvite: (id: number) => api.post<ProjectInvite>(`/api/projects/${id}/invites`),
+  acceptInvite: (code: string) => api.post<{ project_id: number }>('/api/invites/accept', { code }),
+  changeMemberRole: (id: number, userId: number, role: ProjectRole) =>
+    api.patch<Pick<TeamMember, 'user_id' | 'role'>>(`/api/projects/${id}/members/${userId}`, { role }),
+  removeMember: (id: number, userId: number) => api.delete<void>(`/api/projects/${id}/members/${userId}`),
   create: (input: ProjectInput) => api.post<ProjectDetail>('/api/projects', input),
   update: (id: number, changes: Partial<ProjectInput>) => api.patch<ProjectDetail>(`/api/projects/${id}`, changes),
   archive: (id: number) => api.post<void>(`/api/projects/${id}/archive`),

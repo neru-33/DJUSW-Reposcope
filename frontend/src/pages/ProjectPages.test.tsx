@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ProjectDetail, ProjectSummary } from '../api/projects'
+import type { ProjectDetail, ProjectSummary, TeamMember } from '../api/projects'
 import type { Me } from '../api/types'
 import { routes } from '../router'
 import { theme } from '../theme'
@@ -270,6 +270,117 @@ describe('V-6 프로젝트 개요', () => {
     const nav = screen.getByRole('navigation', { name: '주 메뉴' })
     await waitFor(() => expect(within(nav).getByRole('link', { name: '둘러보기' }).className).toBe('active'))
     expect(within(nav).getByRole('link', { name: '내 프로젝트' }).className).toBe('')
+  })
+})
+
+describe('V-5 초대 코드 입력', () => {
+  const code = 'aB3dEf5gHi7jKl9mNo_PqQ'
+
+  it('초대 코드의 앞뒤 공백을 빼고 보내며, 참여한 프로젝트 개요로 이동한다', async () => {
+    const calls = mockApi((path) => {
+      if (path === '/api/invites/accept') return json({ project_id: 12 })
+      if (path === '/api/projects/12') return json(detail({ my_role: 'MEMBER', can_edit: false }))
+      return undefined
+    })
+    const router = renderAt('/join')
+    await userEvent.type(await screen.findByRole('textbox', { name: '초대 코드' }), ` ${code} `)
+    await userEvent.click(screen.getByRole('button', { name: '프로젝트 참여' }))
+
+    expect(await screen.findByRole('tab', { name: '개요', selected: true })).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/projects/12')
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ code })
+  })
+
+  it('형식이 틀린 코드는 전송하지 않고 만료된 코드는 입력란에 안내한다', async () => {
+    const calls = mockApi((path) =>
+      path === '/api/invites/accept' ? json({ error: 'invalid_invite' }, 409) : undefined,
+    )
+    const router = renderAt('/join')
+    const input = await screen.findByRole('textbox', { name: '초대 코드' })
+    const submit = screen.getByRole('button', { name: '프로젝트 참여' })
+    await userEvent.type(input, 'short')
+    await userEvent.click(submit)
+    expect(await screen.findByText(/22자 초대 코드를 입력하세요/)).toBeTruthy()
+    expect(calls.some((call) => call.path === '/api/invites/accept')).toBe(false)
+
+    await userEvent.clear(input)
+    await userEvent.type(input, code)
+    await userEvent.click(submit)
+    expect(await screen.findByText(/팀장에게 최신 코드를 요청하세요/)).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/join')
+  })
+})
+
+describe('V-9 팀원', () => {
+  const member: TeamMember = {
+    user_id: 8,
+    name: '이팀원',
+    student_id: '20260008',
+    login: 'test-member',
+    role: 'MEMBER',
+    joined_at: '2026-10-23T01:00:00Z',
+  }
+
+  it('팀장은 코드를 발급하고 역할을 변경하며, 확인한 뒤 팀원을 제외할 수 있다', async () => {
+    let items = [member]
+    const code = 'aB3dEf5gHi7jKl9mNo_PqQ'
+    const calls = mockApi((path, init) => {
+      if (path === '/api/projects/12') return json(detail())
+      if (path === '/api/projects/12/members') return json({ items, page: 1, size: 50, total: items.length })
+      if (path === '/api/projects/12/invites') return json({ code, expires_at: '2026-12-09T01:00:00Z' }, 201)
+      if (path === '/api/projects/12/members/8' && init?.method === 'PATCH') {
+        items = [{ ...member, role: 'LEADER' }]
+        return json({ user_id: 8, role: 'LEADER' })
+      }
+      if (path === '/api/projects/12/members/8' && init?.method === 'DELETE') {
+        items = []
+        return new Response(null, { status: 204 })
+      }
+      return undefined
+    })
+    renderAt('/projects/12/members')
+
+    const row = await screen.findByRole('row', { name: /이팀원.*20260008.*test-member/ })
+    expect(within(row).getByRole('cell', { name: '팀원' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: '초대 코드 발급' }))
+    expect(await screen.findByDisplayValue(code)).toBeTruthy()
+
+    await userEvent.click(within(row).getByRole('button', { name: /역할을 팀장으로 변경/ }))
+    expect(await screen.findByRole('cell', { name: '팀장' })).toBeTruthy()
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ role: 'LEADER' })
+
+    await userEvent.click(screen.getByRole('button', { name: '이팀원 팀원 제외' }))
+    const dialog = await screen.findByRole('dialog', { name: '팀원 제외' })
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+    await userEvent.click(within(dialog).getByRole('button', { name: '팀원 제외' }))
+    expect(await screen.findByText(/표시할 팀원이 없습니다/)).toBeTruthy()
+    expect(calls.find((call) => call.method === 'DELETE')?.path).toBe('/api/projects/12/members/8')
+    expect(screen.queryByDisplayValue(code)).toBeNull()
+  })
+
+  it.each([
+    { my_role: 'MEMBER', can_edit: false },
+    { my_role: 'LEADER', can_edit: false, archived: true },
+  ] as const)('편집할 수 없는 사용자는 목록만 본다 (%j)', async (project) => {
+    mockApi((path) => {
+      if (path === '/api/projects/12') return json(detail(project))
+      if (path === '/api/projects/12/members') return json({ items: [member], page: 1, size: 50, total: 1 })
+      return undefined
+    })
+    renderAt('/projects/12/members')
+
+    expect(await screen.findByRole('cell', { name: '20260008' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /초대 코드 발급|역할을|팀원 제외/ })).toBeNull()
+  })
+
+  it('다른 팀 학생은 주소로 열어도 팀원 목록을 조회할 수 없다', async () => {
+    const calls = mockApi((path) =>
+      path === '/api/projects/12' ? json(detail({ my_role: null, visibility: 'STUDENTS', can_edit: false })) : undefined,
+    )
+    renderAt('/projects/12/members')
+
+    expect(await screen.findByText('볼 수 있는 권한이 없습니다')).toBeTruthy()
+    expect(calls.some((call) => call.path === '/api/projects/12/members')).toBe(false)
   })
 })
 
