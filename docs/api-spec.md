@@ -118,7 +118,7 @@
 }
 ```
 
-`department`는 선택이다. 실패하면 `400 invalid_request`, `400 consent_required`, `409 duplicate_student_id`로 응답한다.
+`student_id`는 필수이며 숫자 8자리 문자열이다. `department`는 선택이다. 실패하면 `400 invalid_request`, `400 consent_required`, `409 duplicate_student_id`로 응답한다.
 
 ## 4. 운영자 인증 (R-2)
 

@@ -13,6 +13,7 @@ V1~V8은 `Onezero-GDGoC-DJU/2026URP`의 `backend/migrations/`를 파일 이름�
 | 계약 파일 | `docs/contracts/db-schema.sql` (V1~V8 적용 결과와 같다) |
 
 V9부터는 RepoScope에서 추가한 파일이다.
+계약 파일의 학번 6~12자리 설명과 V9의 제약은 당시 기준을 보존한 것이다. 현재 학번 규칙은 V12에서 정한 숫자 8자리다.
 
 | 파일 | 내용 |
 |---|---|
@@ -27,6 +28,13 @@ V9부터는 RepoScope에서 추가한 파일이다.
 | `V9__reposcope_additions.sql` | `activities`의 `REVIEW`, `parent_ref`, `merged_at`, `(repo_id, actor_github_id)` 인덱스, `users.disabled_at`, 학번 형식 CHECK |
 | `V10__repo_readmes.sql` | `repo_readmes` |
 | `V11__student_session_version.sql` | 학생 세션 무효화에 사용하는 `users.session_version` |
+| `V12__student_id_eight_digits.sql` | 학번 형식 CHECK를 숫자 8자리로 변경 |
+
+V12 적용 전에 기존 학번을 확인한다. 아래 쿼리의 결과가 0이 아니면 해당 데이터를 확인·처리한 뒤 적용한다. 기존 데이터를 자동으로 변경하지 않으며, 형식에 맞지 않는 학번이 남으면 마이그레이션이 실패한다.
+
+```sql
+SELECT count(*) FROM users WHERE student_id IS NOT NULL AND student_id !~ '^[0-9]{8}$';
+```
 
 ## 사용하지 않는 테이블과 컬럼
 

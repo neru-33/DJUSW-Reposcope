@@ -19,8 +19,8 @@ from backend.worker.message import Message
 HERE = Path(__file__).resolve().parent
 # 2026URP docs/contracts/db-schema.sql (V1~V8 적용 결과). RepoScope 추가분은 V9 이후 파일을 이어서 적용해 비교한다.
 CONTRACT = HERE / 'contract' / 'db-schema.sql'
-REPOSCOPE_ADDITIONS = ['V9__reposcope_additions.sql', 'V10__repo_readmes.sql', 'V11__student_session_version.sql']
-MIGRATION_COUNT = 11
+REPOSCOPE_ADDITIONS = ['V9__reposcope_additions.sql', 'V10__repo_readmes.sql', 'V11__student_session_version.sql', 'V12__student_id_eight_digits.sql']
+MIGRATION_COUNT = 12
 
 
 @pytest.fixture
@@ -90,6 +90,20 @@ def test_migrations_can_restart_and_match_contract(database):
             expected = schema_shape(conn)
             conn.execute(sql.SQL('DROP SCHEMA {} CASCADE').format(sql.Identifier(reference)))
         assert actual == expected
+
+
+def test_eight_digit_migration_preserves_existing_invalid_data_on_failure(database):
+    with database() as conn:
+        conn.execute('ALTER TABLE users DROP CONSTRAINT users_student_id_format_check')
+        conn.execute("ALTER TABLE users ADD CONSTRAINT users_student_id_format_check CHECK (student_id ~ '^[0-9]{6,12}$')")
+        conn.execute("INSERT INTO users (github_id, login, student_id) VALUES (987654321, 'migration-test', '123456')")
+
+        with pytest.raises(psycopg.errors.CheckViolation):
+            with conn.transaction():
+                conn.execute((MIGRATIONS / 'V12__student_id_eight_digits.sql').read_text(encoding='utf-8'), prepare=False)
+
+        assert conn.execute("SELECT student_id FROM users WHERE login = 'migration-test'").fetchone() == ('123456',)
+        assert '6,12' in conn.execute("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'users'::regclass AND conname = 'users_student_id_format_check'").fetchone()[0]
 
 
 def test_migrations_never_touch_the_capstone_schema():

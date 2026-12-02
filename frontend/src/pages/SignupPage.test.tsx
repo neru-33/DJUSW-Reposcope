@@ -99,7 +99,7 @@ describe('V-2 가입', () => {
     expect(screen.getByText('서비스 운영 종료일(2026년 12월 31일)까지. 종료 후 지체 없이 파기합니다.')).toBeTruthy()
   })
 
-  it.each(['2026abcd', '202612345'])('학번은 8자리 숫자만 받는다: %s', async (studentId) => {
+  it.each(['2026123', '2026abcd', '202612345'])('학번은 8자리 숫자만 받는다: %s', async (studentId) => {
     guestWith(() => new Response(null, { status: 204 }))
     renderAt('/signup')
 

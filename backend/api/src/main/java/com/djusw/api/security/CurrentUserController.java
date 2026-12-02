@@ -74,7 +74,7 @@ public class CurrentUserController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "consent_required", "개인정보 수집·이용에 동의해 주세요.");
         }
         if (input.name() == null || input.name().isBlank() || input.student_id() == null
-                || !input.student_id().matches("[0-9]{6,12}")) {
+                || !input.student_id().matches("[0-9]{8}")) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_request", "이름과 학번을 확인하세요.");
         }
         String department = input.department() == null || input.department().isBlank() ? null : input.department().strip();
