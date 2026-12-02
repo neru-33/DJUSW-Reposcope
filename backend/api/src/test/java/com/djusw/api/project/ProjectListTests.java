@@ -2,17 +2,22 @@ package com.djusw.api.project;
 
 import com.djusw.api.security.CurrentUser;
 import com.djusw.api.support.DatabaseTest;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.hamcrest.Matchers.contains;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -22,11 +27,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProjectListTests {
     @Autowired WebApplicationContext context;
     @Autowired JdbcTemplate jdbc;
+    /** 한국 시간 2026-04-01(수) 12:00. 이번 주는 2026-03-30(월), 16주 범위는 2025-12-15부터다. */
+    @MockitoBean Clock operatorClock;
     private MockMvc mvc;
     private long student, other, alpha, beta, gamma, archived, privateProject;
 
     @BeforeEach
     void setUp() {
+        when(operatorClock.instant()).thenReturn(Instant.parse("2026-04-01T03:00:00Z"));
         jdbc.update("DELETE FROM public.activities WHERE repo_id BETWEEN 987680001 AND 987680003");
         jdbc.update("DELETE FROM capstone.project_repos WHERE github_repo_id BETWEEN 987680001 AND 987680003");
         jdbc.update("DELETE FROM public.repos WHERE repo_id BETWEEN 987680001 AND 987680003");
@@ -82,8 +90,40 @@ class ProjectListTests {
                 .andExpect(jsonPath("$.items[2].id").value(gamma)).andExpect(jsonPath("$.items[2].last_activity_at").value("2026-01-01T00:00:00Z"))
                 .andExpect(jsonPath("$.items[1].leader_name").value("Leader")).andExpect(jsonPath("$.items[1].member_count").value(2))
                 .andExpect(jsonPath("$.items[1].is_member").value(true)).andExpect(jsonPath("$.items[0].is_member").value(false))
-                .andExpect(jsonPath("$.items[2].is_member").value(false)).andExpect(jsonPath("$.items[1].weekly_activity").isEmpty())
+                .andExpect(jsonPath("$.items[2].is_member").value(false))
+                .andExpect(jsonPath("$.items[0].weekly_activity", contains(weeks(15, 1))))
+                .andExpect(jsonPath("$.items[1].weekly_activity", contains(weeks(10, 1))))
+                .andExpect(jsonPath("$.items[2].weekly_activity", contains(weeks(2, 1))))
                 .andExpect(jsonPath("$.items[1].my_role").doesNotHaveJsonPath());
+        list(student, CurrentUser.Role.STUDENT, "/api/projects?q=ListTest").andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(privateProject))
+                .andExpect(jsonPath("$.items[0].weekly_activity", contains(weeks())))
+                .andExpect(jsonPath("$.items[1].weekly_activity", contains(weeks(10, 1))));
+    }
+
+    @Test
+    void weeklyActivityStartsOnSeoulMondaysAndEndsThisWeek() throws Exception {
+        jdbc.update("INSERT INTO public.activities (repo_id, kind, ref, occurred_at) VALUES "
+                + "(987680002, 'PR', 'before-window', '2025-12-14T14:59:59.999999Z'), "
+                + "(987680002, 'PR', 'window-start', '2025-12-14T15:00:00Z'), "
+                + "(987680002, 'ISSUE', 'last-sunday', '2026-03-29T14:59:59.999999Z'), "
+                + "(987680002, 'REVIEW', 'this-monday', '2026-03-29T15:00:00Z'), "
+                + "(987680002, 'COMMIT', 'next-week', '2026-04-05T15:00:00Z')");
+        list(student, CurrentUser.Role.STUDENT, "/api/projects/public?q=ListTest%20Beta").andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].weekly_activity", contains(weeks(0, 1, 14, 1, 15, 2))));
+    }
+
+    @Test
+    void weeklyActivityStopsAtUnlinkAndIsNotDoubledAfterRelinking() throws Exception {
+        jdbc.update("UPDATE capstone.project_repos SET unlinked_at = '2026-03-15T00:00:00Z' WHERE project_id = ?", alpha);
+        jdbc.update("INSERT INTO public.activities (repo_id, kind, ref, occurred_at) VALUES "
+                + "(987680001, 'COMMIT', 'after-unlink', '2026-03-20T00:00:00Z')");
+        list(student, CurrentUser.Role.STUDENT, "/api/projects/public?q=ListTest%20Alpha").andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].weekly_activity", contains(weeks(10, 1))));
+        jdbc.update("INSERT INTO capstone.project_repos (project_id, github_repo_id, linked_by) VALUES (?, 987680001, ?)",
+                alpha, student);
+        list(student, CurrentUser.Role.STUDENT, "/api/projects/public?q=ListTest%20Alpha").andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].weekly_activity", contains(weeks(10, 1, 13, 1))));
     }
 
     @Test
@@ -118,6 +158,14 @@ class ProjectListTests {
                 .andExpect(jsonPath("$.error").value("profile_required"));
         list(student, CurrentUser.Role.ADMIN, "/api/projects/public").andExpect(status().isForbidden());
         mvc.perform(get("/api/projects")).andExpect(status().isUnauthorized());
+    }
+
+    /** 16주 배열. 인자는 (위치, 값) 쌍이고 나머지는 0이다. 위치 15가 이번 주다. */
+    private static Integer[] weeks(int... indexAndValue) {
+        Integer[] values = new Integer[16];
+        java.util.Arrays.fill(values, 0);
+        for (int i = 0; i < indexAndValue.length; i += 2) values[indexAndValue[i]] = indexAndValue[i + 1];
+        return values;
     }
 
     private long addUser(long githubId, String name) {
