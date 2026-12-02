@@ -276,7 +276,7 @@ GitHub App 설치를 저장한다.
 | `login` | `text` | NOT NULL | GitHub 로그인 이름 |
 | `role` | `text` | NOT NULL, 기본값 `GUEST` | `SUPER_ADMIN`, `ADMIN`, `PROFESSOR`, `STUDENT`, `GUEST` |
 | `name` | `text` | | 이름 |
-| `student_id` | `text` | UNIQUE | 숫자 6~12자리 |
+| `student_id` | `text` | UNIQUE | 숫자 8자리 |
 | `department` | `text` | | 학과 |
 | `consented_at` | `timestamptz` | | 개인정보 동의 시각 |
 | `registered_at` | `timestamptz` | | 가입 완료 시각 |

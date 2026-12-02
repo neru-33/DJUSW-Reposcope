@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -53,15 +54,15 @@ class ProfileRegistrationTests {
     void validatesRequiredFieldsAndConsent() throws Exception {
         var session = session(FIRST);
         String token = csrf(session);
-        for (String body : List.of("{\"name\":\"Test\",\"student_id\":\"123456\",\"consent\":false}",
-                "{\"name\":\"Test\",\"student_id\":\"123456\"}")) {
+        for (String body : List.of("{\"name\":\"Test\",\"student_id\":\"12345678\",\"consent\":false}",
+                "{\"name\":\"Test\",\"student_id\":\"12345678\"}")) {
             register(session, token, body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("consent_required"));
         }
-        for (String body : List.of("{\"name\":\" \",\"student_id\":\"123456\",\"consent\":true}",
-                "{\"student_id\":\"123456\",\"consent\":true}",
-                "{\"name\":\"Test\",\"student_id\":\"12345\",\"consent\":true}",
-                "{\"name\":\"Test\",\"student_id\":\"1234567890123\",\"consent\":true}",
-                "{\"name\":\"Test\",\"student_id\":\"12345a\",\"consent\":true}")) {
+        for (String body : List.of("{\"name\":\" \",\"student_id\":\"12345678\",\"consent\":true}",
+                "{\"student_id\":\"12345678\",\"consent\":true}",
+                "{\"name\":\"Test\",\"student_id\":\"1234567\",\"consent\":true}",
+                "{\"name\":\"Test\",\"student_id\":\"123456789\",\"consent\":true}",
+                "{\"name\":\"Test\",\"student_id\":\"1234567a\",\"consent\":true}")) {
             register(session, token, body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("invalid_request"));
         }
         assertEquals("GUEST", role(FIRST));
@@ -80,6 +81,14 @@ class ProfileRegistrationTests {
                 .andExpect(jsonPath("$.consent_required").value(false))
                 .andExpect(jsonPath("$.profile_required").value(false));
         register(session, csrf(session), BODY).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void databaseRejectsStudentNumbersOutsideEightDigits() {
+        for (String studentId : List.of("1234567", "123456789", "1234567a")) {
+            assertThrows(DataIntegrityViolationException.class,
+                    () -> jdbc.update("UPDATE public.users SET student_id = ? WHERE github_id = ?", studentId, FIRST));
+        }
     }
 
     @Test
