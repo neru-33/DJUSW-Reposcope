@@ -15,6 +15,7 @@ import { OperatorSetupPage } from './pages/OperatorSetupPage'
 import { ProjectLayout, type ProjectTab } from './pages/ProjectLayout'
 import { ProjectMembersPage } from './pages/ProjectMembersPage'
 import { ProjectOverviewPage } from './pages/ProjectOverviewPage'
+import { ProjectReposPage } from './pages/ProjectReposPage'
 import { ScreenPage } from './pages/ScreenPage'
 import { SignupPage } from './pages/SignupPage'
 import { StartPage } from './pages/StartPage'
@@ -29,6 +30,7 @@ const pages: Partial<Record<string, ComponentType>> = {
   'V-5': JoinProjectPage,
   'V-6': ProjectOverviewPage,
   'V-9': ProjectMembersPage,
+  'V-11': ProjectReposPage,
   'V-12': ProjectSettingsPage,
   'V-13': OperatorLoginPage,
   'V-14': OperatorSetupPage,
@@ -40,7 +42,6 @@ const projectTabs: Partial<Record<string, ProjectTab>> = {
   'V-7': 'activity',
   'V-8': 'activity',
   'V-10': 'deliverables',
-  'V-11': 'repos',
 }
 
 const screenRoutes: RouteObject[] = screens.map((screen) => {
