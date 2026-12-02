@@ -4,7 +4,7 @@
 
 | 구성 | 서비스 | 사용자 |
 |---|---|---|
-| 기본 | postgres, api | 모든 팀원 |
+| 기본 | postgres, migrate, api | 모든 팀원 |
 | 수집 | 기본 구성 + moto, moto-init, ingest, worker | 수집, 인프라 담당 |
 
 moto는 S3, SQS, SSM Parameter Store를 흉내 내는 오픈소스 AWS 에뮬레이터다. ingest는 API Gateway와 수신 Lambda를 대신해 운영과 같은 핸들러를 실행한다([수신 Lambda 안내](../../webhook/README.md)). worker 안내는 [여기](../../backend/worker/README.md)에 있다. 화면은 해당 작업에서 이 compose 파일에 서비스로 추가한다.
@@ -24,6 +24,8 @@ moto는 S3, SQS, SSM Parameter Store를 흉내 내는 오픈소스 AWS 에뮬레
 4. Docker Desktop을 실행해 둔다.
 
 `.env`를 이전에 만든 팀원은 `DB_USER`가 비어 있으면 시작하지 않고, `LOCAL_NAME_PREFIX`가 없으면 수집 구성이 시작하지 않는다. `.env.example`의 새 항목을 `.env`에 옮긴다. `DB_NAME`, `DB_USER`를 바꿨다면 기존 DB 볼륨에는 이전 값이 남아 있으므로 `down -v`로 지우고 다시 시작한다.
+
+기본 구성은 `migrate`가 수집·계정 DB 마이그레이션을 완료한 뒤 API를 시작한다. 기존 DB에도 아직 적용하지 않은 마이그레이션을 순서대로 적용한다.
 
 기본 구성:
 
