@@ -79,7 +79,20 @@ class ProjectListTests {
                     .andExpect(jsonPath("$.items[0].my_role").value(org.hamcrest.Matchers.nullValue()));
         }
         list(student, CurrentUser.Role.ADMIN, "/api/projects?q=ListTest&include_archived=true&status=PLANNING")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(3));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(3))
+                .andExpect(jsonPath("$.items[*].name", org.hamcrest.Matchers.containsInAnyOrder(
+                        "ListTest Alpha", "ListTest Private", "ListTest Archived")));
+    }
+
+    @Test
+    void professorCanSearchAllProjectsAndReadListFields() throws Exception {
+        list(student, CurrentUser.Role.PROFESSOR, "/api/projects?q=ListTest%20Beta")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].name").value("ListTest Beta"))
+                .andExpect(jsonPath("$.items[0].leader_name").value("Other"))
+                .andExpect(jsonPath("$.items[0].member_count").value(1))
+                .andExpect(jsonPath("$.items[0].status").value("DEVELOPMENT"))
+                .andExpect(jsonPath("$.items[0].last_activity_at").value("2026-04-01T00:00:00Z"));
     }
 
     @Test

@@ -17,10 +17,10 @@ from backend.worker.events import EventProcessor
 from backend.worker.message import Message
 
 HERE = Path(__file__).resolve().parent
-# 2026URP docs/contracts/db-schema.sql (V1~V8 적용 결과). RepoScope 추가분은 V9, V10을 이어서 적용해 비교한다.
+# 2026URP docs/contracts/db-schema.sql (V1~V8 적용 결과). RepoScope 추가분은 V9 이후 파일을 이어서 적용해 비교한다.
 CONTRACT = HERE / 'contract' / 'db-schema.sql'
-REPOSCOPE_ADDITIONS = ['V9__reposcope_additions.sql', 'V10__repo_readmes.sql']
-MIGRATION_COUNT = 10
+REPOSCOPE_ADDITIONS = ['V9__reposcope_additions.sql', 'V10__repo_readmes.sql', 'V11__student_session_version.sql']
+MIGRATION_COUNT = 11
 
 
 @pytest.fixture

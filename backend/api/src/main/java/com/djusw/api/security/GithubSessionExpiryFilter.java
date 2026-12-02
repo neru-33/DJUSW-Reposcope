@@ -13,7 +13,10 @@ final class GithubSessionExpiryFilter extends OncePerRequestFilter {
     private final OperatorSessionService operatorSessions;
     private final CurrentUserService users;
 
-    GithubSessionExpiryFilter(OperatorSessionService operatorSessions, CurrentUserService users) {
+    private final GithubUserRepository githubUsers;
+
+    GithubSessionExpiryFilter(OperatorSessionService operatorSessions, CurrentUserService users, GithubUserRepository githubUsers) {
+        this.githubUsers = githubUsers;
         this.operatorSessions = operatorSessions;
         this.users = users;
     }
@@ -22,7 +25,7 @@ final class GithubSessionExpiryFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var session = request.getSession(false);
         if (session != null && session.getAttribute(GithubSession.EXPIRES_AT) instanceof Instant expiresAt
-                && !Instant.now().isBefore(expiresAt)) {
+                && (!Instant.now().isBefore(expiresAt) || !validGithubSession(session))) {
             session.invalidate();
             SecurityContextHolder.clearContext();
         } else if (session != null
@@ -33,5 +36,12 @@ final class GithubSessionExpiryFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
         }
         chain.doFilter(request, response);
+    }
+
+    private boolean validGithubSession(jakarta.servlet.http.HttpSession session) {
+        var user = users.currentUser();
+        // 버전 도입 전에 발급한 세션과 기존 계정의 초기 버전은 모두 0이다.
+        Long version = (Long) session.getAttribute(GithubSession.VERSION);
+        return user.isPresent() && githubUsers.sessionValid(user.get().id(), version == null ? 0L : version);
     }
 }

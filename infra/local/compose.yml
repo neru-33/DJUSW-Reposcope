@@ -1,6 +1,6 @@
 # 로컬 실행 환경.
 #
-#   기본 구성: postgres, api
+#   기본 구성: postgres, migrate, api
 #   수집 구성: 기본 구성 + moto(S3, SQS, SSM) + moto-init + ingest + worker   (--profile ingest)
 #
 # 저장소 루트에서 실행한다. 사용법은 infra/local/README.md.
@@ -43,12 +43,25 @@ services:
       interval: 3s
       retries: 20
 
+  migrate:
+    build:
+      context: ../..
+      dockerfile: backend/worker/Dockerfile
+    command: ["python", "-m", "backend.worker.migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *db
+      INGEST_SCHEMA: ${INGEST_SCHEMA:-public}
+      CAPSTONE_SCHEMA: ${CAPSTONE_SCHEMA:-capstone}
+
   api:
     build:
       context: ../../backend/api
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       <<: *db
       CAPSTONE_SCHEMA: ${CAPSTONE_SCHEMA:-capstone}
