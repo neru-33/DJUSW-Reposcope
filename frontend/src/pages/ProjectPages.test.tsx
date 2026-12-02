@@ -57,8 +57,8 @@ function detail(overrides: Partial<ProjectDetail> = {}): ProjectDetail {
     created_at: '2026-10-20T01:00:00Z',
     members: [{ user_id: 7, name: '홍길동', login: 'student-a', github_id: 1234567, role: 'LEADER' }],
     repos: [
-      { repo_id: 1, full_name: 'team/web', is_private: false, is_primary: true },
-      { repo_id: 2, full_name: 'team/api', is_private: true, is_primary: false },
+      { repo_id: 1, full_name: 'team/web', is_private: false, is_primary: true, collect_status: 'COLLECTING' },
+      { repo_id: 2, full_name: 'team/api', is_private: true, is_primary: false, collect_status: 'COLLECTING' },
     ],
     ...overrides,
   }

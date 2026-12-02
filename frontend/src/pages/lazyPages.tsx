@@ -5,3 +5,6 @@ export const ProjectCreatePage = lazy(() => import('./ProjectCreatePage').then((
 export const ProjectSettingsPage = lazy(() =>
   import('./ProjectSettingsPage').then((m) => ({ default: m.ProjectSettingsPage })),
 )
+export const ProjectAllActivityPage = lazy(() =>
+  import('./ProjectAllActivityPage').then((m) => ({ default: m.ProjectAllActivityPage })),
+)
