@@ -7,11 +7,13 @@ import { AppLayout } from './layout/AppLayout'
 import { Root } from './layout/Root'
 import { ErrorPage } from './pages/ErrorPage'
 import { ExplorePage } from './pages/ExplorePage'
+import { JoinProjectPage } from './pages/JoinProjectPage'
 import { ProjectCreatePage, ProjectSettingsPage } from './pages/lazyPages'
 import { MyProjectsPage } from './pages/MyProjectsPage'
 import { OperatorLoginPage } from './pages/OperatorLoginPage'
 import { OperatorSetupPage } from './pages/OperatorSetupPage'
 import { ProjectLayout, type ProjectTab } from './pages/ProjectLayout'
+import { ProjectMembersPage } from './pages/ProjectMembersPage'
 import { ProjectOverviewPage } from './pages/ProjectOverviewPage'
 import { ScreenPage } from './pages/ScreenPage'
 import { SignupPage } from './pages/SignupPage'
@@ -24,7 +26,9 @@ const pages: Partial<Record<string, ComponentType>> = {
   'V-2': SignupPage,
   'V-3': MyProjectsPage,
   'V-4': ProjectCreatePage,
+  'V-5': JoinProjectPage,
   'V-6': ProjectOverviewPage,
+  'V-9': ProjectMembersPage,
   'V-12': ProjectSettingsPage,
   'V-13': OperatorLoginPage,
   'V-14': OperatorSetupPage,
@@ -35,7 +39,6 @@ const pages: Partial<Record<string, ComponentType>> = {
 const projectTabs: Partial<Record<string, ProjectTab>> = {
   'V-7': 'activity',
   'V-8': 'activity',
-  'V-9': 'members',
   'V-10': 'deliverables',
   'V-11': 'repos',
 }
