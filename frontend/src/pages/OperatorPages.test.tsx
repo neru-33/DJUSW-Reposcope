@@ -48,6 +48,9 @@ function operatorApi(start: {
       if (previous) return json(previous)
       return stage === 'ACTIVE' ? json(operator) : json({ error: 'unauthorized' }, 401)
     }
+    if (path === '/api/projects' || path === '/api/admin/users') {
+      return json({ items: [], page: 1, size: 50, total: 0 })
+    }
     if (path === '/auth/admin/login') {
       const { password } = bodies[path] as { password: string }
       if (password !== 'right') {

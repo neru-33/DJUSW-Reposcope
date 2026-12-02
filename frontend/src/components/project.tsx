@@ -126,23 +126,29 @@ export function ProjectCard({ project, to }: { project: ProjectSummary; to?: str
   )
 }
 
-/** V-19 줄 목록의 한 줄 */
-export function ProjectRow({ project, to }: { project: ProjectSummary; to: string }) {
+/** V-19와 V-15 줄 목록의 한 줄 */
+export function ProjectRow({ project, to, view = 'explore' }: {
+  project: ProjectSummary
+  to: string
+  view?: 'explore' | 'admin'
+}) {
+  const admin = view === 'admin'
   const meta = [
-    project.team_name,
-    project.leader_name ? `팀장 ${project.leader_name}` : null,
+    admin ? null : project.team_name,
+    project.leader_name || admin ? `팀장 ${project.leader_name ?? '없음'}` : null,
     `팀원 ${project.member_count}명`,
   ].filter(Boolean)
   return (
     <li>
-      <Link className="explore-row" to={to}>
+      <Link className={admin ? 'explore-row admin-project-row' : 'explore-row'} to={to}>
         <div className="row-main">
           <div className="row-title">
             <span className="name">{project.name}</span>
-            {project.is_member && <span className="mine-tag">내 프로젝트</span>}
+            {!admin && project.is_member && <span className="mine-tag">내 프로젝트</span>}
+            {admin && project.archived && <Badge color="gray" variant="outline">보관됨</Badge>}
           </div>
           <div className="row-meta">{meta.join(', ')}</div>
-          {project.description && <p className="row-desc">{project.description}</p>}
+          {!admin && project.description && <p className="row-desc">{project.description}</p>}
         </div>
         <div className="row-phase">
           <PhaseName status={project.status} />

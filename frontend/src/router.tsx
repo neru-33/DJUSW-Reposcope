@@ -5,6 +5,8 @@ import { PageLoader } from './components/states'
 import { config } from './config'
 import { AppLayout } from './layout/AppLayout'
 import { Root } from './layout/Root'
+import { AdminProjectsPage } from './pages/AdminProjectsPage'
+import { AdminUsersPage } from './pages/AdminUsersPage'
 import { ErrorPage } from './pages/ErrorPage'
 import { ExplorePage } from './pages/ExplorePage'
 import { JoinProjectPage } from './pages/JoinProjectPage'
@@ -37,6 +39,8 @@ const pages: Partial<Record<string, ComponentType>> = {
   'V-12': ProjectSettingsPage,
   'V-13': OperatorLoginPage,
   'V-14': OperatorSetupPage,
+  'V-15': AdminProjectsPage,
+  'V-16': AdminUsersPage,
   'V-19': ExplorePage,
 }
 

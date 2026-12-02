@@ -193,6 +193,10 @@ function listDeliverables(id: number, page: number, signal?: AbortSignal) {
 export const projectsApi = {
   mine: (signal?: AbortSignal) =>
     api.get<ListResponse<ProjectSummary>>('/api/projects', { include_archived: true, size: 50 }, signal),
+  all: (
+    query: { q: string; status: ProjectStatus | null; include_archived: boolean; page: number },
+    signal?: AbortSignal,
+  ) => api.get<ListResponse<ProjectSummary>>('/api/projects', { ...query, q: query.q || undefined, size: 50 }, signal),
   public: (query: { q?: string; status?: ProjectStatus | null; sort: PublicSort; page: number }, signal?: AbortSignal) =>
     api.get<ListResponse<ProjectSummary>>(
       '/api/projects/public',

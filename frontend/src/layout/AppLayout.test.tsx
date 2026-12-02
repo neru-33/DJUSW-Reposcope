@@ -128,7 +128,7 @@ describe('화면 틀', () => {
   it('로그인 중 401을 받으면 돌아올 주소와 함께 로그인 화면으로 보낸다', async () => {
     signedIn('PROFESSOR')
     const router = renderAt('/admin/projects')
-    await screen.findByRole('heading', { name: 'V-15 전체 프로젝트' })
+    await screen.findByText('등록된 프로젝트가 없습니다.')
 
     fetchMock.mockImplementation(async () => json({ error: 'unauthorized' }, 401))
     const { api } = await import('../api/client')

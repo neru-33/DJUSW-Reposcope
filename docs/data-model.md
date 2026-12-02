@@ -281,6 +281,7 @@ GitHub App 설치를 저장한다.
 | `consented_at` | `timestamptz` | | 개인정보 동의 시각 |
 | `registered_at` | `timestamptz` | | 가입 완료 시각 |
 | `disabled_at` | `timestamptz` | | 비활성화 시각 |
+| `session_version` | `bigint` | NOT NULL, 기본값 `0` | 학생 계정을 비활성화할 때 증가시켜 기존 세션을 무효화한다 |
 
 ### `user_repos`
 
