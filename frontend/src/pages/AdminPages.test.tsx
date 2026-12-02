@@ -163,7 +163,7 @@ describe('V-15 전체 프로젝트', () => {
 })
 
 describe('V-16 사용자 관리', () => {
-  it('사용자 표를 표시하고 학번 입력 제한, 중복 오류, 저장 뒤 목록 갱신을 처리한다', async () => {
+  it('사용자 표를 표시하고 학번 검사, 중복 오류, 저장 뒤 목록 갱신을 처리한다', async () => {
     let account = student
     mockApi((url, init) => {
       if (url.pathname === '/api/admin/users') return list([account, guest])
@@ -193,16 +193,18 @@ describe('V-16 사용자 관리', () => {
     const save = dialog.getByRole('button', { name: '저장' })
     expect(dialog.queryByLabelText('학과')).toBeNull()
 
-    await user.clear(studentId)
-    await user.type(studentId, '00ab123')
-    expect((studentId as HTMLInputElement).value).toBe('00123')
-    await user.click(save)
-    expect(dialog.getByText('학번 8자리를 숫자로 입력하세요.')).toBeTruthy()
+    // 가입 화면처럼 입력한 값을 고치지 않고, 저장할 때 숫자 8자리인지 검사한다.
+    for (const invalid of ['2026ab12', '202600029', '2026000']) {
+      await user.clear(studentId)
+      await user.type(studentId, invalid)
+      expect((studentId as HTMLInputElement).value).toBe(invalid)
+      await user.click(save)
+      expect(dialog.getByText('학번 8자리를 숫자로 입력하세요.')).toBeTruthy()
+    }
     expect(requests('/api/admin/users/23', 'PATCH')).toHaveLength(0)
 
     await user.clear(studentId)
-    await user.type(studentId, '2026000299')
-    expect((studentId as HTMLInputElement).value).toBe('20260002')
+    await user.type(studentId, '20260002')
     await user.click(save)
     const duplicate = await dialog.findByText(/이미 등록된 학번입니다/)
     expect(studentId.getAttribute('aria-describedby')).toBe(duplicate.id)

@@ -25,7 +25,7 @@ function EditUserDialog({ user, onClose, onSaved }: {
   const [saving, setSaving] = useState(false)
   const changes: StudentAccountChanges = {}
   if (name.trim() !== (user.name ?? '').trim()) changes.name = name.trim()
-  if (studentId !== (user.student_id ?? '')) changes.student_id = studentId
+  if (studentId.trim() !== (user.student_id ?? '')) changes.student_id = studentId.trim()
 
   function clearError(field: Field) {
     setErrors((current) => ({ ...current, [field]: undefined }))
@@ -86,7 +86,7 @@ function EditUserDialog({ user, onClose, onSaved }: {
             value={studentId}
             disabled={saving}
             onChange={(event) => {
-              setStudentId(event.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 8))
+              setStudentId(event.currentTarget.value)
               clearError('student_id')
             }}
             error={errors.student_id}
