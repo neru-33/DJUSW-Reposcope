@@ -278,7 +278,29 @@
 { "status": "VERIFICATION", "memo": "기능 구현 완료" }
 ```
 
-`status` 값은 `PLANNING`, `DEVELOPMENT`, `VERIFICATION`, `DONE`이다. `memo`는 선택이다.
+`status` 값은 `PLANNING`, `DEVELOPMENT`, `VERIFICATION`, `DONE`이다. `memo`는 선택이고 500자까지다. 앞뒤 공백은 지우고, 비어 있으면 저장하지 않는다. 이전 단계로도 바꿀 수 있다. 지금과 같은 상태를 보내면 `400 invalid_request`다. 보관한 프로젝트는 `409 project_archived`다.
+
+### `GET /api/projects/{id}/status-history`
+
+최신 변경이 먼저 오고, 공통 목록 규칙에 따라 `page`, `size`를 받는다. 프로젝트를 등록할 때의 항목은 `from_status`가 `null`이다.
+
+```json
+{
+  "items": [
+    {
+      "id": 31,
+      "from_status": "DEVELOPMENT",
+      "to_status": "VERIFICATION",
+      "changed_by_name": "홍길동",
+      "memo": "기능 구현 완료",
+      "changed_at": "2026-11-07T01:23:45Z"
+    }
+  ],
+  "page": 1,
+  "size": 50,
+  "total": 1
+}
+```
 
 ## 6. 팀원 (R-4)
 

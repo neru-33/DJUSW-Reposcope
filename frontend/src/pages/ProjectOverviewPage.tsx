@@ -6,6 +6,7 @@ import { projectsApi, type ProjectDetail } from '../api/projects'
 import { useApiData } from '../api/useApiData'
 import { ErrorState } from '../components/states'
 import { GitHubAvatar, RepoChip } from '../components/project'
+import { ProjectStatusPanel } from '../components/ProjectStatusPanel'
 import { formatDate, roleLabel } from '../components/projectFormat'
 import type { ProjectAccess } from './projectAccess'
 import { ProjectLayout } from './ProjectLayout'
@@ -157,7 +158,7 @@ function RecentDeliverables({ project }: { project: ProjectDetail }) {
   )
 }
 
-function Overview({ project, access }: { project: ProjectDetail; access: ProjectAccess }) {
+function Overview({ project, access, reload }: { project: ProjectDetail; access: ProjectAccess; reload: () => void }) {
   const leader = project.members.find((m) => m.role === 'LEADER')
   const period = project.starts_on || project.ends_on ? `${project.starts_on ?? ''} ~ ${project.ends_on ?? ''}` : '정하지 않음'
   return (
@@ -195,6 +196,8 @@ function Overview({ project, access }: { project: ProjectDetail; access: Project
           </dl>
         </section>
 
+        <ProjectStatusPanel project={project} canEdit={access.canEdit} onChanged={reload} />
+
         <section className="panel panel-body" aria-labelledby="project-members">
           <Group justify="space-between" mb={12}>
             <Title order={3} id="project-members">
@@ -230,5 +233,9 @@ function Overview({ project, access }: { project: ProjectDetail; access: Project
 
 /** V-6 프로젝트 개요. 기준: docs/screen-flow.md 5장 프로젝트 안, docs/feature-spec.md R-3 */
 export function ProjectOverviewPage() {
-  return <ProjectLayout tab="overview">{(project, access) => <Overview project={project} access={access} />}</ProjectLayout>
+  return (
+    <ProjectLayout tab="overview">
+      {(project, access, reload) => <Overview project={project} access={access} reload={reload} />}
+    </ProjectLayout>
+  )
 }

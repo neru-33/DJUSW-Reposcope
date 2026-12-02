@@ -102,6 +102,19 @@ class ProjectController {
         projects.archive(users.requireCompletedProfile(), id);
     }
 
+    @PostMapping("/{id}/status")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeStatus(@PathVariable long id, @RequestBody Map<String, JsonNode> fields) {
+        projects.changeStatus(users.requireCompletedProfile(), id, fields);
+    }
+
+    @GetMapping("/{id}/status-history")
+    ProjectService.StatusHistoryPage statusHistory(@PathVariable long id,
+                                                   @RequestParam(defaultValue = "1") int page,
+                                                   @RequestParam(defaultValue = "50") int size) {
+        return projects.statusHistory(users.requireCompletedProfile(), id, page, size);
+    }
+
     record CreateProject(String name, String team_name, String description, LocalDate starts_on,
                          LocalDate ends_on, String visibility) {}
 }
