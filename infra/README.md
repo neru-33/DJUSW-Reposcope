@@ -185,13 +185,22 @@ CloudFront 배포는 만드는 데 5분에서 15분이 걸린다. 인증서 확�
 
 ### 자동 배포(GitHub Actions)
 
-`.github/workflows/deploy.yml`이 `main`에 병합될 때(`backend/api`, `backend/worker`, `backend/migrations`, `frontend`, `infra/deploy`가 바뀐 경우) 다음을 순서대로 한다. 앞 단계가 실패하면 뒤 단계는 하지 않는다.
+`main`에 병합되면 바뀐 파일의 경로에 따라 두 워크플로가 따로 실행된다. 문서(`*.md`)만 바뀐 병합은 배포하지 않는다.
+
+| 워크플로 | 실행 조건(바뀐 파일) | 하는 일 |
+|---|---|---|
+| `deploy-backend.yml` | `backend/api/`, `backend/worker/`, `backend/migrations/`, `infra/deploy/`, `.dockerignore`, 이 워크플로 | 이미지, EC2 배포 |
+| `deploy-web.yml` | `frontend/`, 이 워크플로 | 화면 |
+
+두 쪽이 함께 바뀌면 둘 다 실행되고, 화면은 api가 이 커밋 버전으로 올라온 것을 확인한 뒤 올린다. 앞 단계가 실패하면 뒤 단계는 하지 않는다.
 
 | 단계 | 내용 |
 |---|---|
 | 이미지 | api, worker 이미지를 만들어 ECR에 올린다. 태그는 `sha-<커밋 앞 12자>`다. 태그는 덮어쓸 수 없으므로 이미 있으면 다시 만들지 않는다 |
 | 배포 | `compose.yml`과 `deploy.sh`를 SSM Run Command 명령에 담아 EC2로 보내 실행한다. 스크립트가 끝날 때까지 기다리고, 실패하면 이 단계도 실패한다. 끝나면 `https://api.eclipse-sync.com/api/version`이 새 태그를 돌려줄 때까지 기다린다 |
-| 화면 | api가 새 버전으로 올라온 뒤 화면을 빌드해(`VITE_API_BASE_URL=https://api.eclipse-sync.com`) 웹 버킷에 올리고 CloudFront 캐시를 무효화한다. 해시가 붙은 파일은 오래 캐시하고 `index.html`은 `no-cache`다. 새 파일 → `index.html` → 이전 파일 삭제 순서로 올려 중간에 빈 화면이 보이지 않게 한다 |
+| 화면 | 화면을 빌드한다(`VITE_API_BASE_URL=https://api.eclipse-sync.com`). 같은 병합에서 백엔드 배포 파일도 바뀌었으면 `/api/version`이 이 커밋의 태그를 돌려줄 때까지 최대 25분 기다리고, 시간이 다 되면 실패한다. 그다음 웹 버킷에 올리고 CloudFront 캐시를 무효화한다. 해시가 붙은 파일은 오래 캐시하고 `index.html`은 `no-cache`다. 새 파일 → `index.html` → 이전 파일 삭제 순서로 올려 중간에 빈 화면이 보이지 않게 한다 |
+
+각 워크플로는 한 번에 하나만 실행하고, 실행 중에 병합이 더 들어오면 기다렸다가 그때의 커밋으로 배포한다. 기다리는 실행은 하나만 남으므로 그 사이 들어온 병합은 마지막 실행에 함께 배포된다. 배포가 실패하면 Actions에서 그 실행을 다시 실행한다. 화면 배포가 api 버전을 기다리다 실패했는데 api가 이미 더 새 버전이면 Actions → deploy-web → Run workflow로 화면만 다시 올린다(api 버전은 확인하지 않는다).
 
 AWS 자격 증명은 OIDC로 받는 임시 자격 증명뿐이다. 이 역할은 이 저장소의 `main`에서 실행된 워크플로만 맡을 수 있으므로 다른 브랜치에서 `workflow_dispatch`로 실행하면 역할을 맡지 못한다. 계정 ID는 로그에서 가려진다.
 
@@ -210,7 +219,7 @@ gh variable set GH_CLIENT_ID --body "<GitHub App Client ID>"
 
 변수 이름은 `GITHUB_`로 시작할 수 없어 앱 ID와 Client ID는 `GH_APP_ID`, `GH_CLIENT_ID`로 둔다. 과거 기록 가져오기를 계속 꺼 두려면 `gh variable set BACKFILL --body off`를 넣는다. 기간만 줄이려면 `BACKFILL_DAYS`에 일수를 넣는다. 두 변수는 선택이고, 비우면 worker 기본값(켜짐, 전체 기록)이다. 수동 배포의 `BACKFILL`은 다음 자동 배포에서 이 변수 값으로 바뀐다. 인스턴스가 교체되면(`terraform apply`로 EC2가 새로 만들어지면) `INSTANCE_ID`를 다시 넣는다.
 
-**되돌리기**: Actions → deploy → Run workflow에서 `image_tag`에 이전 태그를 넣는다. 이미지와 화면은 새로 만들지 않고 그 태그로 EC2만 다시 배포한다. 화면은 되돌리지 않으므로, 화면도 되돌려야 하면 그 커밋을 다시 `main`에 반영한다. 태그는 ECR에서 확인한다.
+**되돌리기**: Actions → deploy-backend → Run workflow에서 `image_tag`에 이전 태그를 넣는다. 이미지를 새로 만들지 않고 그 태그로 EC2만 다시 배포한다. 화면은 되돌리지 않으므로, 화면도 되돌려야 하면 그 커밋을 다시 `main`에 반영한다. 되돌린 상태는 화면만 바뀐 병합에서는 유지되고, 백엔드 배포 파일이 바뀐 병합이 들어오면 최신 커밋으로 다시 배포된다. 되돌린 동안 새 api를 쓰는 화면 변경을 병합하면 화면이 되돌린 api와 맞지 않으므로, 그런 변경은 api를 다시 올린 뒤 병합한다. 태그는 ECR에서 확인한다. `image_tag`를 비우고 실행하면 이 커밋으로 이미지를 만들어 배포한다.
 
 ```bash
 aws ecr describe-images --repository-name reposcope-api --query 'sort_by(imageDetails,&imagePushedAt)[].imageTags' --output text

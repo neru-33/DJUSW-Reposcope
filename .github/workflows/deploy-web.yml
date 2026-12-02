@@ -1,0 +1,109 @@
+# 화면 배포 파일이 main에 병합되면 화면을 빌드해 웹 버킷에 올리고 CloudFront 캐시를 무효화한다.
+# 같은 병합에서 백엔드 배포 파일도 바뀌었으면 deploy-backend.yml이 올린 api가 이 커밋 버전이 된 뒤에 올린다.
+# 문서(*.md)만 바뀌면 실행하지 않는다. AWS 자격 증명은 OIDC로 받는 임시 자격 증명만 쓴다.
+# 설정 방법은 infra/README.md의 "자동 배포".
+#
+# 필요한 설정(저장소 Settings → Secrets and variables → Actions)
+#   secret   AWS_DEPLOY_ROLE_ARN          terraform output deploy_role_arn
+#   variable WEB_BUCKET                   terraform output web_bucket_name
+#   variable CLOUDFRONT_DISTRIBUTION_ID   terraform output web_distribution_id
+name: deploy-web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - frontend/**
+      - .github/workflows/deploy-web.yml
+      - "!**/*.md"
+  # 화면만 다시 올릴 때 쓴다. api 버전은 확인하지 않는다.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# 배포는 한 번에 하나만 한다. 진행 중인 배포를 취소하지 않고 기다린다.
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-2
+  API_URL: https://api.eclipse-sync.com
+
+jobs:
+  web:
+    name: 화면 업로드와 캐시 무효화
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      WEB_BUCKET: ${{ vars.WEB_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: 화면 빌드
+        env:
+          VITE_API_BASE_URL: ${{ env.API_URL }}
+        run: npm run build
+      # 같은 병합에서 백엔드 배포 파일도 바뀌었으면 새 api가 공개된 뒤에 화면을 올린다.
+      # 목록은 deploy-backend.yml의 paths와 같다. 기다리다 시간이 다 되면 실패한다.
+      - name: 백엔드 배포 기다리기
+        if: ${{ github.event_name == 'push' }}
+        working-directory: .
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          backend="$(git diff --name-only "${BEFORE}" "${GITHUB_SHA}" -- \
+            ':(glob)backend/api/**' ':(glob)backend/worker/**' ':(glob)backend/migrations/**' ':(glob)infra/deploy/**' \
+            .dockerignore .github/workflows/deploy-backend.yml ':(exclude,glob)**/*.md')"
+          if [ -z "${backend}" ]; then
+            echo "백엔드 배포 파일이 바뀌지 않아 기다리지 않는다"
+            exit 0
+          fi
+          tag="sha-${GITHUB_SHA::12}"
+          version=""
+          deadline=$((SECONDS + 1500))
+          while [ "${SECONDS}" -lt "${deadline}" ]; do
+            version="$(curl -fsS -m 10 "${API_URL}/api/version" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("version",""))' 2>/dev/null || true)"
+            if [ "${version}" = "${tag}" ]; then
+              echo "${API_URL}/api/version = ${version}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "${API_URL}/api/version이 ${tag}를 돌려주지 않았다(마지막 값: ${version:-없음})" >&2
+          exit 1
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: 웹 버킷에 올리기
+        run: |
+          set -euo pipefail
+          [[ "${WEB_BUCKET}" =~ ^[a-z0-9][a-z0-9.-]{2,62}$ ]] || { echo "variable WEB_BUCKET이 없거나 올바르지 않다" >&2; exit 1; }
+          # 파일 이름에 해시가 들어가는 파일은 오래 캐시하고, index.html은 항상 새로 받게 한다.
+          # 순서: 새 파일 올리기 → index.html 바꾸기 → 이전 파일 지우기. 이전 파일을 먼저 지우면 그 사이 접속한 사람에게 빈 화면이 보인다.
+          aws s3 sync dist "s3://${WEB_BUCKET}" --exclude index.html \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp dist/index.html "s3://${WEB_BUCKET}/index.html" \
+            --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+          aws s3 sync dist "s3://${WEB_BUCKET}" --delete --exclude index.html
+      - name: 캐시 무효화
+        run: |
+          set -euo pipefail
+          [[ "${DISTRIBUTION_ID}" =~ ^[A-Z0-9]+$ ]] || { echo "variable CLOUDFRONT_DISTRIBUTION_ID가 없거나 올바르지 않다" >&2; exit 1; }
+          aws cloudfront create-invalidation --distribution-id "${DISTRIBUTION_ID}" --paths "/*" \
+            --query Invalidation.Id --output text
