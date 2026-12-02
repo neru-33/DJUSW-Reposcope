@@ -45,3 +45,12 @@ export function readmeLinkUrl(source: ReadmeSource, href: string | undefined): s
   if (!href || href.startsWith('#') || ABSOLUTE.test(href)) return href
   return `https://github.com/${source.repoFullName}/blob/HEAD/${encodePath(resolveRepoPath(source.path, href))}`
 }
+
+/**
+ * rehype-sanitize가 제목 id 앞에 `user-content-`를 붙이므로,
+ * README 안의 `#제목` 링크도 같은 접두사를 붙인다.
+ */
+export function readmeAnchorHref(href: string | undefined): string | undefined {
+  if (!href?.startsWith('#') || href.startsWith('#user-content-')) return href
+  return `#user-content-${href.slice(1)}`
+}

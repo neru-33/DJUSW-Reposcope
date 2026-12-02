@@ -12,7 +12,7 @@ UI 라이브러리는 Mantine 하나만 쓴다. 다른 UI 라이브러리나 CSS
 | 날짜 입력 | `@mantine/dates`, `dayjs` | 한국어, 월요일 시작으로 설정한다 |
 | 알림 | `@mantine/notifications` | 저장 완료 같은 짧은 메시지에만 쓴다 |
 | 차트 | `@mantine/charts`, `recharts` | 차트가 있는 화면만 따로 불러온다 |
-| Markdown 표시 | `react-markdown`, `remark-gfm`, `rehype-sanitize` | HTML은 항상 `rehype-sanitize`를 거쳐 표시한다 |
+| Markdown 표시 | `react-markdown`, `remark-gfm`, `rehype-raw`, `rehype-slug`, `rehype-sanitize` | HTML은 `rehype-raw`로 파싱한 뒤 항상 `rehype-sanitize`를 거쳐 표시한다. 제목 앵커는 `rehype-slug`가 만든다 |
 | 글꼴 | `pretendard` | 2장 참고 |
 | 아이콘 | GitHub Octicons | 필요한 아이콘만 SVG 경로로 넣는다 |
 

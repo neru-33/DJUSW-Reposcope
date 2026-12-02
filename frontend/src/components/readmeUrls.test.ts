@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readmeImageUrl, readmeLinkUrl, resolveRepoPath } from './readmeUrls'
+import { readmeAnchorHref, readmeImageUrl, readmeLinkUrl, resolveRepoPath } from './readmeUrls'
 
 const publicRepo = { repoFullName: 'team/web', isPrivate: false, path: 'docs/README.md' }
 const privateRepo = { ...publicRepo, isPrivate: true }
@@ -29,5 +29,12 @@ describe('README 주소 바꾸기 (기능 명세 R-3)', () => {
     expect(readmeLinkUrl(privateRepo, 'setup.md')).toBe('https://github.com/team/web/blob/HEAD/docs/setup.md')
     expect(readmeLinkUrl(publicRepo, '#usage')).toBe('#usage')
     expect(readmeLinkUrl(publicRepo, 'https://example.com')).toBe('https://example.com')
+  })
+
+  it('#제목 링크에 user-content- 접두사를 붙인다', () => {
+    expect(readmeAnchorHref('#usage')).toBe('#user-content-usage')
+    expect(readmeAnchorHref('#user-content-usage')).toBe('#user-content-usage')
+    expect(readmeAnchorHref('https://example.com')).toBe('https://example.com')
+    expect(readmeAnchorHref(undefined)).toBeUndefined()
   })
 })

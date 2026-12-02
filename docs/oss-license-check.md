@@ -34,6 +34,8 @@
 | Day.js | 1.11.23 | [npm](https://www.npmjs.com/package/dayjs/v/1.11.23) | MIT | 날짜 입력의 날짜 처리 | 공개 가능. 배포 시 라이선스 고지 유지 |
 | react-markdown | 10.1.0 | [npm](https://www.npmjs.com/package/react-markdown/v/10.1.0) | MIT | README Markdown 표시 | 공개 가능. 배포 시 라이선스 고지 유지 |
 | remark-gfm | 4.0.1 | [npm](https://www.npmjs.com/package/remark-gfm/v/4.0.1) | MIT | README의 표, 체크 목록 표시 | 공개 가능. 배포 시 라이선스 고지 유지 |
+| rehype-raw | 7.0.0 | [npm](https://www.npmjs.com/package/rehype-raw/v/7.0.0) | MIT | README 안의 HTML을 파싱 | 공개 가능. 배포 시 라이선스 고지 유지 |
+| rehype-slug | 6.0.0 | [npm](https://www.npmjs.com/package/rehype-slug/v/6.0.0) | MIT | README 제목에 앵커 id 부여 | 공개 가능. 배포 시 라이선스 고지 유지 |
 | rehype-sanitize | 6.0.0 | [npm](https://www.npmjs.com/package/rehype-sanitize/v/6.0.0) | MIT | README HTML을 허용 목록으로 정리 | 공개 가능. 배포 시 라이선스 고지 유지 |
 | Pretendard | 1.3.9 | [npm](https://www.npmjs.com/package/pretendard/v/1.3.9) | OFL-1.1 | 웹 글꼴 | 공개 가능. 글꼴 파일과 함께 라이선스 고지 유지, 글꼴을 단독으로 판매하지 않음 |
 | qrcode.react | 4.2.0 | [npm](https://www.npmjs.com/package/qrcode.react/v/4.2.0) | ISC | 운영자 OTP 등록 QR 코드 표시 | 공개 가능. 배포 시 라이선스 고지 유지 |
@@ -50,7 +52,7 @@
 - `postgres:17-alpine`, `python:3.13-slim`은 변경 가능한 태그이므로 이미지를 다시 받으면 세부 버전이 달라질 수 있다.
 - worker의 Python 의존성 버전은 `backend/worker/requirements.txt` 기준이다. `boto3`의 `botocore`, `PyJWT[crypto]`의 `cryptography` 등 간접 의존성은 배포 전에 추가 확인한다.
 - 프런트엔드 버전은 `frontend/package-lock.json` 기준이다. 의존성을 바꾸면 다시 확인한다.
-- 프런트엔드 런타임 의존성은 간접 의존성을 포함해 39개다. MIT 35개, Pretendard(OFL-1.1), `react-transition-group`(BSD-3-Clause), `tslib`(0BSD), `type-fest`(MIT 또는 CC0-1.0) 각 1개다.
+- 프런트엔드 런타임 의존성은 간접 의존성을 포함해 159개다. MIT 149개, ISC 3개, Pretendard(OFL-1.1), `react-transition-group`(BSD-3-Clause), `tslib`(0BSD), `type-fest`(MIT 또는 CC0-1.0), `devlop`(BSD-2-Clause) 각 1개다. 의존성을 바꾸면 `npm ls --omit=dev --all`로 다시 확인한다.
 - 개발 의존성 중 `lightningcss`는 MPL-2.0이다. Vite가 CSS를 처리할 때 쓰는 개발 도구이고, 빌드 결과에 포함되지 않으며 소스를 수정하지 않는다.
 
 ## 공개 제한 검토
