@@ -12,6 +12,12 @@ import org.springframework.stereotype.Component;
 final class OperatorPasswords {
     private final SecureRandom random = new SecureRandom();
 
+    String generateTemporaryPassword() {
+        byte[] bytes = new byte[24];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
     String hash(String password) {
         byte[] salt = new byte[16];
         random.nextBytes(salt);

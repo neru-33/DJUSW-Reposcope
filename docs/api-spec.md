@@ -56,6 +56,9 @@
 | 404 | `not_found` | 대상 없음 |
 | 405, 415 | `invalid_request` | 지원하지 않는 메서드 또는 미디어 타입 |
 | 409 | `duplicate_student_id` | 이미 쓰는 학번 |
+| 409 | `duplicate_operator_username` | 소문자로 변환한 운영자 ID가 이미 사용 중 |
+| 409 | `self_operator_change` | 자기 계정 비활성화 또는 직위 변경 요청 |
+| 409 | `last_super_admin` | 마지막 활성 `SUPER_ADMIN` 비활성화 또는 직위 변경 요청 |
 | 409 | `project_archived` | 보관한 프로젝트라 수정할 수 없음 |
 | 409 | `already_member` | 이미 참여 중 |
 | 409 | `invalid_invite` | 초대 코드가 없거나 만료됨 |
@@ -146,7 +149,7 @@
 | `POST /auth/admin/password` | `{ "current_password": "", "new_password": "", "new_username": "" }` |
 | `POST /auth/admin/otp/setup`, `POST /auth/admin/otp` | `{ "code": "123456" }` |
 
-`new_username`은 임시 계정의 첫 변경에서 받는다. `GET /auth/admin/otp/setup`은 `{ "secret": "", "otpauth_uri": "" }`를 돌려준다.
+`new_username`은 최초 발급된 임시 비밀번호를 변경할 때 필수다. 재발급된 임시 비밀번호를 변경할 때는 선택이며, 생략하거나 공백만 보내면 현재 ID를 유지한다. 새 ID는 최대 255자까지 받으며, 앞뒤 공백을 제거하고 소문자로 변환한 값이 현재 ID와 다르고 다른 운영자가 사용 중이지 않아야 한다. `GET /auth/admin/otp/setup`은 `{ "secret": "", "otpauth_uri": "" }`를 돌려준다.
 `POST /auth/admin/password`는 변경 후 `{ "stage": "", "csrf_token": "" }`을 돌려주며, 현재 세션 외의 운영자 세션을 종료한다.
 `POST /auth/admin/otp/setup`과 `POST /auth/admin/otp`는 확인에 성공하면 `{ "stage": "ACTIVE", "csrf_token": "" }`을 돌려준다.
 
@@ -511,17 +514,40 @@
 |---|---|---|---|
 | GET | `/api/admin/operators` | `SUPER_ADMIN` | 목록 |
 | POST | `/api/admin/operators` | `SUPER_ADMIN` | 계정 발급, `201` |
-| PATCH | `/api/admin/operators/{id}` | `SUPER_ADMIN` | 직위, 이름, 비활성화 변경 |
-| POST | `/api/admin/operators/{id}/reset-password` | `SUPER_ADMIN` | 임시 비밀번호 재발급 |
+| PATCH | `/api/admin/operators/{id}` | `SUPER_ADMIN` | 직위, 이름, 비활성화 변경, `200` |
+| POST | `/api/admin/operators/{id}/reset-password` | `SUPER_ADMIN` | 임시 비밀번호 재발급, `200` |
 | POST | `/api/admin/operators/{id}/reset-otp` | `SUPER_ADMIN` | OTP 초기화, `204` |
 
-계정 발급 요청이다. `role`은 `ADMIN` 또는 `PROFESSOR`다.
+목록은 공통 `page`, `size` 규칙을 따르며 `id` 오름차순으로 정렬한다. 경로의 `{id}`는 목록에 표시되는 숫자 계정 ID다.
+
+```json
+{
+  "items": [
+    {
+      "id": 21,
+      "username": "admin02",
+      "name": "담당자",
+      "role": "ADMIN",
+      "stage": "PASSWORD_CHANGE",
+      "status": "ENABLED"
+    }
+  ],
+  "page": 1,
+  "size": 50,
+  "total": 1
+}
+```
+
+- `stage`는 비밀번호 변경이 필요하면 `PASSWORD_CHANGE`, OTP 등록이 필요하면 `OTP_SETUP`, 설정을 마쳤으면 `ACTIVE`다.
+- `status`는 비활성화 상태면 `DISABLED`, 계정 기한 또는 변경 전 임시 비밀번호 기한이 지났으면 `EXPIRED`, 그 외에는 `ENABLED`다. 비활성화 상태를 우선 표시한다.
+
+발급 요청은 `username`, `name`, `role` 세 필드를 받는다. `role`은 `ADMIN` 또는 `PROFESSOR`다. ID는 앞뒤 공백을 제거한 뒤 소문자로 저장하고 최대 255자까지 받는다. 이름은 앞뒤 공백을 제거한 뒤 1~100자로 받는다.
 
 ```json
 { "username": "admin02", "name": "담당자", "role": "ADMIN" }
 ```
 
-임시 비밀번호는 발급 응답에서만 볼 수 있다.
+발급과 재발급 응답은 다음과 같다. 재발급 요청은 본문 없이 보내며 현재 `username`을 돌려준다. 임시 비밀번호는 두 응답에서만 볼 수 있고, 각각 발급한 시각부터 72시간 동안 사용할 수 있다. 두 응답에 `Cache-Control: no-store`를 넣는다.
 
 ```json
 {
@@ -531,3 +557,31 @@
   "temp_password_expires_at": "2026-11-10T01:00:00Z"
 }
 ```
+
+수정 요청은 다음 필드 중 변경할 값만 받는다. 적어도 한 필드를 보내야 하며, 응답은 수정된 목록 항목 한 건이다.
+
+```json
+{ "role": "PROFESSOR", "name": "담당 교원", "disabled": true }
+```
+
+- `role`은 `SUPER_ADMIN`, `ADMIN`, `PROFESSOR` 중 하나다. 직위가 바뀌면 기존 세션이 종료된다.
+- `name`은 앞뒤 공백을 제거한 뒤 1~100자로 받는다.
+- `disabled: true`는 계정을 비활성화하고 기존 세션을 종료한다. `disabled: false`는 운영자 계정의 비활성화를 해제한다. 비활성화된 계정의 로그인은 `401 invalid_credentials`로 응답한다.
+
+임시 비밀번호를 재발급하면 기존 세션이 종료되고 다음 로그인은 현재 ID로 `PASSWORD_CHANGE`부터 시작한다. 비밀번호 변경 단계에서 새 ID를 선택할 수 있으며, OTP 등록 정보는 유지한다. OTP 초기화는 비밀키, 등록 시각, 재사용 방지 값을 지우고 기존 세션을 종료한다. 비밀번호 변경이 필요한 계정은 비밀번호 변경 후 OTP를 등록한다.
+
+성공한 발급, 수정, 비밀번호 재발급, OTP 초기화의 작업자 ID, 대상 계정 ID, 작업 시각을 감사 로그에 기록한다.
+
+| 상태 | `error` | 뜻 |
+|---|---|---|
+| 400 | `invalid_request` | 목록 조건, 경로 ID 또는 요청 본문이 잘못됨 |
+| 401 | `unauthorized` | 로그인 필요 |
+| 403 | `forbidden` | `SUPER_ADMIN` 권한 필요 |
+| 403 | `profile_required` | 가입 미완료 |
+| 403 | `csrf` | CSRF 토큰이 없거나 틀림 |
+| 404 | `not_found` | 대상 운영자 계정 없음 |
+| 409 | `duplicate_operator_username` | 소문자로 변환한 ID가 이미 사용 중 |
+| 409 | `self_operator_change` | 자기 계정 비활성화 또는 직위 변경 요청 |
+| 409 | `last_super_admin` | 마지막 `ENABLED` 상태의 `SUPER_ADMIN` 비활성화 또는 직위 변경 요청 |
+
+두 보호 조건이 모두 적용되면 `last_super_admin`을 반환한다.

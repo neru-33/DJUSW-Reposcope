@@ -25,9 +25,13 @@ class OperatorSessionService {
 
     @Transactional
     public boolean register(OperatorLoginService.Result result, String sessionId, Instant expiresAt, String ip) {
-        // 로그인 검증 후 비밀번호 변경이 먼저 확정된 경우 이전 비밀번호로 새 세션을 만들지 못하게 한다.
-        var hashes = jdbc.query("SELECT password_hash FROM " + credentials + " WHERE user_id = ? FOR UPDATE",
-                (rs, row) -> rs.getString(1), result.userId());
+        // 로그인 검증 후 계정 상태가 바뀌어도 이전 정보로 세션을 만들 수 없다.
+        var hashes = jdbc.query("SELECT c.password_hash FROM " + credentials + " c JOIN " + users + " u ON u.id = c.user_id "
+                        + "WHERE c.user_id = ? AND c.disabled_at IS NULL AND u.disabled_at IS NULL "
+                        + "AND (c.expires_at IS NULL OR c.expires_at > now()) AND u.role IN ('SUPER_ADMIN', 'ADMIN', 'PROFESSOR') "
+                        + "AND (CASE WHEN c.must_change_password THEN 'PASSWORD_CHANGE' "
+                        + "WHEN c.totp_enabled_at IS NULL THEN 'OTP_SETUP' ELSE 'OTP' END) = ? FOR UPDATE OF c",
+                (rs, row) -> rs.getString(1), result.userId(), result.stage());
         if (hashes.isEmpty() || !hashes.getFirst().equals(result.passwordHash())) return false;
         jdbc.update("INSERT INTO " + sessions + " (id_hash, user_id, stage, expires_at, ip) VALUES (?, ?, ?, ?, ?)",
                 hash(sessionId), result.userId(), result.stage(), java.sql.Timestamp.from(expiresAt), ip);
@@ -48,6 +52,10 @@ class OperatorSessionService {
 
     public void remove(String sessionId) {
         jdbc.update("DELETE FROM " + sessions + " WHERE id_hash = ?", hash(sessionId));
+    }
+
+    void revokeAll(long userId) {
+        jdbc.update("DELETE FROM " + sessions + " WHERE user_id = ?", userId);
     }
 
     public boolean rotateActive(String oldId, String newId, long userId) {
