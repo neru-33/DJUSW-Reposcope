@@ -88,7 +88,8 @@ export interface Activity {
   repo_full_name: string
   occurred_at: string
   merged_at: string | null
-  url: string
+  /** GitHub 링크. 수집할 때 받지 못하면 `null`이다. */
+  url: string | null
 }
 
 /** 활동 조회 조건. 날짜는 `YYYY-MM-DD`이고 한국 시간 기준이다. */

@@ -12,8 +12,9 @@ export function ActivityKindBadge({ kind }: { kind: ActivityKind }) {
   )
 }
 
-/** 제목을 누르면 GitHub의 해당 활동을 새 탭으로 연다. */
+/** 제목을 누르면 GitHub의 해당 활동을 새 탭으로 연다. 링크가 없으면 제목만 보인다. */
 export function ActivityLink({ activity }: { activity: Activity }) {
+  if (!activity.url) return <span>{activityTitle(activity)}</span>
   return (
     <Anchor href={activity.url} target="_blank" rel="noreferrer">
       {activityTitle(activity)}

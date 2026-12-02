@@ -171,6 +171,15 @@ describe('V-8 전체 활동', () => {
     expect(screen.getByText('전체 4건')).toBeTruthy()
   })
 
+  it('GitHub 링크가 없는 활동은 제목을 링크 없이 보인다', async () => {
+    mockApi({ list: () => json({ items: [activity({ url: null, title: '링크 없는 PR' })], page: 1, size: 50, total: 1 }) })
+    renderAt('/projects/12/activity/all')
+
+    const table = await screen.findByRole('table', { name: '활동 목록' })
+    expect(within(table).getByText('링크 없는 PR')).toBeTruthy()
+    expect(within(table).queryByRole('link')).toBeNull()
+  })
+
   it('종류·작성자·저장소 조건을 함께 보내고 조건을 바꾸면 첫 페이지부터 조회한다', async () => {
     const activityCalls = mockApi({
       list: (url) => json({ items, page: Number(url.searchParams.get('page')), size: 50, total: 120 }),

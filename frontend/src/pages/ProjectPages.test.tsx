@@ -234,7 +234,8 @@ describe('V-6 프로젝트 개요', () => {
     })
     renderAt('/projects/12')
 
-    expect(await screen.findByRole('heading', { name: '안녕하세요' })).toBeTruthy()
+    // README 표시 부품은 열 때 불러오므로, 전체 테스트를 함께 돌리면 1초를 넘길 수 있다.
+    expect(await screen.findByRole('heading', { name: '안녕하세요' }, { timeout: 5000 })).toBeTruthy()
     expect(screen.getByRole('img', { name: '화면' }).getAttribute('src')).toBe(
       'https://raw.githubusercontent.com/team/web/HEAD/docs/screen.png',
     )
