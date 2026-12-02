@@ -60,7 +60,7 @@
 | 409 | `already_member` | 이미 참여 중 |
 | 409 | `invalid_invite` | 초대 코드가 없거나 만료됨 |
 | 409 | `last_leader` | 마지막 팀장을 바꾸거나 제외할 수 없음 |
-| 409 | `repo_already_linked` | 저장소가 다른 프로젝트에 연결됨 |
+| 409 | `repo_already_linked` | 저장소가 이미 프로젝트에 연결됨 |
 | 423 | `locked` | 운영자 계정이 잠시 잠김 |
 | 429 | `too_many_attempts` | 로그인 시도 횟수 초과 |
 | 500 | `internal_error` | 서버 오류 |
@@ -235,13 +235,13 @@
     { "user_id": 7, "name": "홍길동", "login": "student-a", "github_id": 1234567, "role": "LEADER" }
   ],
   "repos": [
-    { "repo_id": 987654, "full_name": "team/project-web", "is_private": false, "is_primary": true }
+    { "repo_id": 987654, "full_name": "team/project-web", "is_private": false, "is_primary": true, "collect_status": "COLLECTING" }
   ]
 }
 ```
 
 - `members`는 팀장을 먼저, 나머지는 이름순으로 준다. 학번은 넣지 않는다. 화면은 `github_id`로 프로필 사진 주소를 만든다.
-- `repos`는 연결 중인 저장소다.
+- `repos`는 연결 중인 저장소다. `collect_status`는 과거 기록 작업이 `PENDING`이면 `BACKFILLING`, GitHub에서 App이나 저장소 선택을 제거하여 `repos.status`가 `UNLINKED`이면 `UNLINKED`, 그 밖에는 `COLLECTING`이다.
 - 팀원이 아닌 학생이 공개 프로젝트를 조회하면 `my_role`은 `null`, `can_edit`은 `false`다.
 
 ### `GET /api/projects/{id}/readme`
@@ -366,11 +366,13 @@
 | `COLLECTING` | 수집 중 |
 | `UNLINKED` | 연결 해제됨 |
 
-`repo-candidates`는 로그인한 사용자의 접근 가능 저장소 중 수집 대상이고 다른 프로젝트에 연결되지 않은 저장소를 돌려준다.
+`collect_status`는 과거 기록 작업이 `PENDING`이면 `BACKFILLING`, GitHub에서 App이나 저장소 선택을 제거하여 `repos.status`가 `UNLINKED`이면 `UNLINKED`, 그 밖에는 `COLLECTING`이다.
+
+`repo-candidates`는 로그인한 사용자의 접근 가능 저장소 중 프로젝트에 연결되지 않은 수집 대상을 돌려준다. 수집 대상은 `repos.status`가 `LINKED`이고 설치 상태가 `ACTIVE`인 저장소다. `install_url`은 `GITHUB_APP_INSTALL_URL` 환경 변수로 설정한다.
 
 ```json
 {
-  "install_url": "https://github.com/apps/reposcope/installations/new",
+  "install_url": "https://github.com/apps/reposcope-djusw/installations/new",
   "items": [
     { "repo_id": 987654, "full_name": "team/project", "is_private": true }
   ]
@@ -379,7 +381,9 @@
 
 접근 가능 저장소 목록은 로그인할 때 갱신한다. GitHub App을 설치한 뒤에는 화면이 `/auth/github/login?next=` 주소로 이동해 목록을 새로 받는다.
 
-연결 요청은 `{ "repo_id": 987654 }`다. 후보에 없는 저장소는 `403 forbidden`, 이미 연결된 저장소는 `409 repo_already_linked`로 응답한다. 처음 연결한 저장소는 대표 저장소가 되고, 대표 저장소의 연결을 해제하면 남은 저장소 중 가장 먼저 연결한 저장소가 대표가 된다.
+연결 요청은 `{ "repo_id": 987654 }`다. 이미 연결된 저장소인지 먼저 확인하여 `409 repo_already_linked`로 응답한다. 그다음 연결 후보인지 확인하고, 후보에 없으면 `403 forbidden`으로 응답한다. 여러 요청이 같은 저장소를 동시에 연결하면 한 요청만 성공한다. 이미 연결된 저장소에 대한 나머지 요청은 `409 repo_already_linked`로 응답한다.
+
+처음 연결한 저장소는 대표 저장소가 된다. 대표 지정 요청은 본문 없이 보낸다. 대표 저장소의 연결을 해제하면 남은 저장소 중 가장 먼저 연결한 저장소가 대표가 된다. 해제 시각은 `unlinked_at`에 기록하고, 이후 활동은 프로젝트 목록의 `last_activity_at` 집계에서 제외한다. 보관한 프로젝트의 저장소 연결·대표 지정·해제는 `409 project_archived`로 응답한다.
 
 ## 9. 활동 (R-8)
 
