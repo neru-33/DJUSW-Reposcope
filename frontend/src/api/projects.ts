@@ -54,6 +54,21 @@ export interface ProjectRepo {
   is_primary: boolean
 }
 
+export type RepoCollectStatus = 'BACKFILLING' | 'COLLECTING' | 'UNLINKED'
+
+export interface LinkedRepo extends ProjectRepo {
+  collect_status: RepoCollectStatus
+  last_activity_at: string | null
+  linked_at: string
+}
+
+export type RepoCandidate = Pick<ProjectRepo, 'repo_id' | 'full_name' | 'is_private'>
+
+export interface RepoCandidates {
+  install_url: string
+  items: RepoCandidate[]
+}
+
 /** `GET /api/projects/{id}` 응답 */
 export interface ProjectDetail {
   id: number
@@ -147,5 +162,10 @@ export const projectsApi = {
   create: (input: ProjectInput) => api.post<ProjectDetail>('/api/projects', input),
   update: (id: number, changes: Partial<ProjectInput>) => api.patch<ProjectDetail>(`/api/projects/${id}`, changes),
   archive: (id: number) => api.post<void>(`/api/projects/${id}/archive`),
+  repos: (id: number, signal?: AbortSignal) => api.get<{ items: LinkedRepo[] }>(`/api/projects/${id}/repos`, undefined, signal),
+  repoCandidates: (id: number, signal?: AbortSignal) =>
+    api.get<RepoCandidates>(`/api/projects/${id}/repo-candidates`, undefined, signal),
+  linkRepo: (id: number, repoId: number) => api.post<void>(`/api/projects/${id}/repos`, { repo_id: repoId }),
+  unlinkRepo: (id: number, repoId: number) => api.delete<void>(`/api/projects/${id}/repos/${repoId}`),
   setPrimaryRepo: (id: number, repoId: number) => api.post<void>(`/api/projects/${id}/repos/${repoId}/primary`),
 }

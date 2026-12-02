@@ -695,6 +695,38 @@ a.project-card:hover {
   gap: 6px;
 }
 
+.repo-entries {
+  list-style: none;
+  margin: 0;
+}
+
+.repo-entries li + li {
+  border-top: 1px solid var(--mantine-color-default-border);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+
+.repo-entry-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.repo-entry-facts div {
+  display: flex;
+  gap: 6px;
+}
+
+.repo-entry-facts dt {
+  color: #5a6b82;
+}
+
+.repo-entry-facts dd {
+  margin: 0;
+}
+
 .repo-chip {
   display: inline-flex;
   align-items: center;
