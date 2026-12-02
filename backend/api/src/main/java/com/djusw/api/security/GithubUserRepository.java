@@ -25,23 +25,32 @@ public class GithubUserRepository {
     }
 
     @Transactional
-    public CurrentUser saveLogin(GithubIdentityClient.GithubIdentity identity) {
+    public Login saveLogin(GithubIdentityClient.GithubIdentity identity) {
         var users = jdbc.query("INSERT INTO " + table + " (github_id, login, role) VALUES (?, ?, 'GUEST') "
                         + "ON CONFLICT (github_id) DO UPDATE SET login = EXCLUDED.login "
-                        + "WHERE " + table + ".disabled_at IS NULL RETURNING id, role",
-                (rs, row) -> new CurrentUser(rs.getLong("id"), CurrentUser.Role.valueOf(rs.getString("role"))),
+                        + "WHERE " + table + ".disabled_at IS NULL RETURNING id, role, session_version",
+                (rs, row) -> new Login(new CurrentUser(rs.getLong("id"), CurrentUser.Role.valueOf(rs.getString("role"))),
+                        rs.getLong("session_version")),
                 identity.id(), identity.login());
         if (users.isEmpty()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "forbidden", "비활성화된 계정입니다.");
         }
-        CurrentUser user = users.getFirst();
+        Login login = users.getFirst();
+        CurrentUser user = login.user();
         jdbc.update("DELETE FROM " + reposTable + " WHERE user_id = ?", user.id());
         jdbc.batchUpdate("INSERT INTO " + reposTable + " (user_id, repo_id, checked_at) VALUES (?, ?, now())",
                 identity.repositoryIds(), 500, (statement, repoId) -> {
                     statement.setLong(1, user.id());
                     statement.setLong(2, repoId);
                 });
-        return user;
+        return login;
+    }
+
+    record Login(CurrentUser user, long version) {}
+
+    boolean sessionValid(long id, long version) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM " + table
+                + " WHERE id = ? AND disabled_at IS NULL AND session_version = ?)", Boolean.class, id, version));
     }
 
     public UserProfile profile(long id) {

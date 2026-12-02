@@ -33,13 +33,13 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper mapper, CurrentUserService users,
-                                             OperatorSessionService operatorSessions,
+                                             OperatorSessionService operatorSessions, GithubUserRepository githubUsers,
                                              @Qualifier("corsConfigurationSource") CorsConfigurationSource corsSource) throws Exception {
         var csrfTokens = new HttpSessionCsrfTokenRepository();
         csrfTokens.setHeaderName("X-CSRF-Token");
         var corsFilter = new CorsFilter(corsSource);
         http.addFilterAt(corsFilter, CorsFilter.class)
-            .addFilterBefore(new GithubSessionExpiryFilter(operatorSessions, users), CsrfFilter.class)
+            .addFilterBefore(new GithubSessionExpiryFilter(operatorSessions, users, githubUsers), CsrfFilter.class)
             .authorizeHttpRequests(authorize -> authorize
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/health", "/api/version",

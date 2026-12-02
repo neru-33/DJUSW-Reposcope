@@ -116,7 +116,7 @@ class ProfileRegistrationTests {
     private MockHttpSession session(long githubId) {
         long id = jdbc.queryForObject("SELECT id FROM public.users WHERE github_id = ?", Long.class, githubId);
         var session = new MockHttpSession();
-        GithubSession.start(session);
+        GithubSession.start(session, 0L);
         var security = SecurityContextHolder.createEmptyContext();
         security.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(new CurrentUser(id, CurrentUser.Role.GUEST), null, List.of()));
         session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, security);

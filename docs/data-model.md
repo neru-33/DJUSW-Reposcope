@@ -168,14 +168,14 @@ erDiagram
 
 ### `audit_logs`
 
-운영자의 프로젝트 관리 작업과 운영자 계정 관리 작업을 저장한다.
+운영자의 프로젝트, 학생 계정, 운영자 계정 관리 작업을 저장한다. 학생 정보 수정, 비활성화, 해제의 작업 코드는 각각 `USER_UPDATE`, `USER_DISABLE`, `USER_ENABLE`이다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | `id` | `bigserial` | PK | |
 | `actor_user_id` | `bigint` | NOT NULL | 작업자 `users.id` 값 |
 | `action` | `text` | NOT NULL | 작업 코드 |
-| `target` | `text` | NOT NULL | 대상 식별자. 프로젝트는 `project:12`, 운영자 계정은 `operator:21` 형식을 쓴다. |
+| `target` | `text` | NOT NULL | 대상 식별자. 프로젝트는 `project:12`, 학생 계정은 `user:7`, 운영자 계정은 `operator:21` 형식을 쓴다. |
 | `at` | `timestamptz` | NOT NULL | |
 
 ## 5. 수집 영역

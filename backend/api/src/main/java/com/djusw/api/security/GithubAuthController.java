@@ -70,13 +70,14 @@ public class GithubAuthController {
                 || Instant.now().isAfter(pending.expiresAt())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_request", "GitHub 인증 요청을 확인하세요.");
         }
-        CurrentUser user = users.saveLogin(github.authenticate(code, pending.verifier()));
+        var login = users.saveLogin(github.authenticate(code, pending.verifier()));
+        CurrentUser user = login.user();
         if (session.getAttribute(OperatorLoginController.PENDING) instanceof OperatorLoginController.Pending) {
             operatorSessions.remove(session.getId());
             session.removeAttribute(OperatorLoginController.PENDING);
         }
         request.changeSessionId();
-        GithubSession.start(request.getSession(false));
+        GithubSession.start(session, login.version());
         var csrf = new HttpSessionCsrfTokenRepository();
         csrf.saveToken(null, request, response);
         var context = SecurityContextHolder.createEmptyContext();
